@@ -322,6 +322,12 @@ def created_items(tables):
     return created
 
 
+def recipe_reagents(row):
+    """Reagents of a SpellReagents row. Slots with count 0 are unused (the client keeps the item
+    ID after a patch removed it from the recipe) and must not show up as "0x item"."""
+    return [(item, count) for item, count in zip(row["Reagent"], row["ReagentCount"]) if item and count > 0]
+
+
 def created_counts(tables, valid_spells):
     """Recipes that create more than 1 item per craft: {spellID: count}."""
     counts = {}
@@ -702,7 +708,7 @@ def main():
                 continue
 
             row = reagents_by_spell[spell_id]
-            reagents = [(item, count) for item, count in zip(row["Reagent"], row["ReagentCount"]) if item]
+            reagents = recipe_reagents(row)
             if not reagents:
                 continue
             low, high = ability["TrivialSkillLineRankLow"], ability["TrivialSkillLineRankHigh"]

@@ -155,5 +155,11 @@ class CreatedCountsTests(unittest.TestCase):
             self.assertFalse(build_data.write_created_counts(directory, "build2", counts))
 
 
+class ReagentTests(unittest.TestCase):
+    def test_zero_count_slots_are_dropped(self):
+        row = {"Reagent": [4305, 11082, 0], "ReagentCount": [6, 0, 0]}
+        self.assertEqual(build_data.recipe_reagents(row), [(4305, 6)])
+
+
 if __name__ == "__main__":
     unittest.main()

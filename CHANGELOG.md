@@ -5,6 +5,12 @@ version is posted as "What's new" on CurseForge, Wago and GitHub.
 
 ## Unreleased
 
+## 1.4.1 – 2026-12-09
+
+### Improved
+- Updated recipe data for WoW: Forever build 1.60.1.71346: new material amounts for 191 recipes (Blacksmithing, Enchanting, Engineering, Leatherworking and Tailoring), e.g. Prefect's Boots now needs 1 instead of 4 of its last reagent and Warder's Sabatons 3 instead of 6
+- Updated recipe sources from ForeverDB.net's latest WoW: Forever data
+
 ## 1.4.0 – 2026-11-28
 
 ### New
