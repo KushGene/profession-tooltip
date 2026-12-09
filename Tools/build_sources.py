@@ -513,6 +513,36 @@ def suspicious_trainer_costs(sources, old_sources):
     return found
 
 
+# Trainer costs that were changed on purpose after a check in the game or on Wowhead: spell ID -> copper.
+# Add the value here only after confirming it; the next run then takes it over.
+CONFIRMED_TRAINER_COSTS = {}
+
+
+def with_trainer_cost(encoded, copper):
+    """Replaces the cost of the first t field, keeps its trainer flags."""
+    fields = encoded.split("|")
+    for index, field in enumerate(fields):
+        if field[:1] == "t":
+            fields[index] = f"t{copper}" + (field[field.index(":"):] if ":" in field else "")
+            break
+    return "|".join(fields)
+
+
+def hold_trainer_costs(sources, old_sources):
+    """Keeps the old trainer cost where a change looks like a discounted price (ForeverDB's 1111 for
+    the 1000 price of Green Iron Bracers, 3501: Wowhead shows 10 silver). The new cost is not written
+    until it is confirmed in CONFIRMED_TRAINER_COSTS. sources is changed in place.
+    Returns [(spell, kept cost, rejected cost, reason)]."""
+    held, seen = [], set()
+    for spell, old, new, reason in suspicious_trainer_costs(sources, old_sources):
+        if old is None or old == new or spell in seen or CONFIRMED_TRAINER_COSTS.get(spell) == new:
+            continue
+        seen.add(spell)
+        held.append((spell, old, new, reason))
+        sources[spell] = with_trainer_cost(sources[spell], old)
+    return held
+
+
 def encode_npc(npc):
     """{name, title, map, x, y, side, seen} -> "name|uiMap|x|y|side|seen" """
     npc = as_list(npc) + [""] * 7
@@ -863,7 +893,7 @@ def count_changes(old, new):
 
 
 def print_report(stats, version, sources, npcs, old_sources, old_npcs, dry_run,
-                 vendor_prices=None, old_vendor_prices=None, more_rows=()):
+                 vendor_prices=None, old_vendor_prices=None, more_rows=(), held=()):
     bold, dim, green, yellow = build_data.bold, build_data.dim, build_data.green, build_data.yellow
     print(bold("Profession Tooltip – Bezugsquellen der Rezepte"
                + (" (Testlauf, es wird nichts geschrieben)" if dry_run else "")))
@@ -907,6 +937,12 @@ def print_report(stats, version, sources, npcs, old_sources, old_npcs, dry_run,
         for spell, old, new, reason in suspicious:
             change = f"{new:>6} (unverändert)" if old == new else f"{old if old is not None else '–':>6} → {new}"
             print(f"    {spell:>8}  {change:<22} {reason}")
+        print()
+    if held:
+        print("  " + yellow(f"⏸ {len(held)} Lehrerkosten nicht übernommen – der alte Wert bleibt, bis sie "
+                            "im Spiel bestätigt sind (CONFIRMED_TRAINER_COSTS in Tools/build_sources.py):"))
+        for spell, old, new, reason in held:
+            print(f"    {spell:>8}  {old} bleibt, neu wäre {new}  {reason}")
         print()
     if changes == 0:
         print("  " + green("✔ Keine Änderungen – die Daten sind aktuell."))
@@ -977,6 +1013,7 @@ def main():
 
     path = os.path.join(data_dir, "RecipeSources.lua")
     old_sources, old_npcs = read_existing(path)
+    held = hold_trainer_costs(sources, old_sources)
     npcs = add_factions(keep_npc_places(npcs, old_npcs), factions)
     npc_factions = {npc: factions[npc] for npc in others - set(npcs) if npc in factions}
     sv_paths = saved_variables(args.wow_dir, args.discounts)
@@ -999,7 +1036,7 @@ def main():
     print_report(stats, version, sources, npcs, old_sources, old_npcs, args.dry_run,
                  vendor_prices, old_vendor_prices,
                  [("NPC-Fraktionen", old_npc_factions, npc_factions),
-                  ("Ruf-Rabatte", old_discounts, discounts)])
+                  ("Ruf-Rabatte", old_discounts, discounts)], held=held)
     english_only = sum(len(re.findall(r"(?:^[dq]|,)=", field)) for encoded in sources.values()
                        for field in encoded.split("|") if field[:1] in ("d", "q"))
     print(f"  Namen: {len(ids)} NPCs, Objekte und Quests; je Sprache: "

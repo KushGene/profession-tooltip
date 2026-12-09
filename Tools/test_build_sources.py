@@ -2,6 +2,7 @@
 from pathlib import Path
 import tempfile
 import unittest
+import unittest.mock
 
 import build_data
 import build_sources
@@ -316,3 +317,27 @@ class DiscountTests(unittest.TestCase):
     def test_reagent_vendors(self):
         text = "ns.npcs = {[1]={},[2]={},[3]={}}\nns.sold = {[10]={1,5,1,0,2,5,1,1,9,5,1,0},[11]={3,5,1,0}}\n"
         self.assertEqual(build_sources.reagent_vendor_npcs(text, {10: 5}), {1})
+
+
+class TrainerCostHoldTests(unittest.TestCase):
+    def test_discount_like_change_keeps_the_old_cost(self):
+        # 1: 1000 -> 1111 (÷0.9, the Green Iron Bracers case); 2: 3600 -> 4000 (×0.9 in the other direction)
+        old = {1: "t1000:1:1:1", 2: "t3600:1:1:1|i9", 3: "t500:1:1:1"}
+        new = {1: "t1111:1:1:1", 2: "t4000:1:1:1|i9", 3: "t650:1:1:1"}
+        held = build_sources.hold_trainer_costs(new, old)
+        self.assertEqual({spell for spell, *_ in held}, {1, 2})
+        self.assertEqual(new[1], "t1000:1:1:1")
+        self.assertEqual(new[2], "t3600:1:1:1|i9")
+        self.assertEqual(new[3], "t650:1:1:1")  # a plausible price change is not held
+
+    def test_confirmed_cost_is_taken_over(self):
+        old = {1: "t1000:1:1:1"}
+        new = {1: "t1111:1:1:1"}
+        with unittest.mock.patch.dict(build_sources.CONFIRMED_TRAINER_COSTS, {1: 1111}):
+            self.assertEqual(build_sources.hold_trainer_costs(new, old), [])
+        self.assertEqual(new[1], "t1111:1:1:1")
+
+    def test_new_recipe_without_old_cost_is_not_held(self):
+        new = {1: "t1111:1:1:1"}
+        self.assertEqual(build_sources.hold_trainer_costs(new, {}), [])
+        self.assertEqual(new[1], "t1111:1:1:1")
