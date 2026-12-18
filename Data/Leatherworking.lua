@@ -1,5 +1,5 @@
 -- Data/Leatherworking.lua
--- Generated automatically by Tools/build_data.py from the client (WOW-71346patch1.60.1_Retail).
+-- Generated automatically by Tools/build_data.py from the client (WOW-71542patch1.60.1_Retail).
 -- Do not edit by hand; run the script again instead.
 local _, ns = ...
 
@@ -476,6 +476,7 @@ ns.RegisterRecipes(165, {
     [1255015] = { 300, "Dawn Armor", { 12810, 6, 12809, 10, 7080, 20, 249429, 10, 15407, 4, 14341, 10, 248825, 20 }, 252483, 320, 330, 340 },
     [1255016] = { 300, "Living Crown", { 8170, 20, 12803, 20, 7080, 20, 249429, 10, 15407, 4, 14341, 10, 248825, 20 }, 252561, 320, 330, 340 },
     [1263079] = { 300, "Sewing Machine", { 273130, 1, 8170, 5, 14341, 1 }, 279945, 300, 300, 300 },
+    [1277783] = { 300, "Drums of Glory", { 266142, 1, 15407, 12, 8170, 48 }, 266149, 315, 315, 315 },
     [1292920] = { 300, "Grovekeeper Trousers", { 274030, 5, 15407, 4, 248825, 24, 14341, 8 }, 273884, 320, 325, 330 },
     [1292921] = { 300, "Grovekeeper Grips", { 274030, 3, 15407, 2, 248825, 18, 14341, 8 }, 273885, 320, 325, 330 },
     [1292923] = { 300, "Grovekeeper Shoulderpads", { 274030, 3, 15407, 2, 248825, 18, 14341, 8 }, 273886, 320, 325, 330 },

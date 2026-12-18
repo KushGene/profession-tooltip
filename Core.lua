@@ -95,6 +95,7 @@ local DEFAULTS = {
     -- Tab "Extras"
     showAltKnown = false,          -- "Known by: <alt>"
     showRecipeItemInfo = false,    -- recipe items: learned / learnable / skill too low
+    showRecipeVendorPrice = false, -- recipe items: compare auction price and vendor price
     showCraftedBy = false,         -- crafted items: show the recipe
     showCraftedReagents = true,    --   ... including reagents (sub-option)
     showStockCount = false,        -- "enough for N" from bags + bank
@@ -118,6 +119,7 @@ local DEFAULTS = {
 -- Options that currently show a "NEW" badge for existing users until they visit the tab
 ns.NEW_OPTIONS = {
     showCraftCost = true,
+    showRecipeVendorPrice = true,
 }
 
 function ns.IsOptionNew(key)

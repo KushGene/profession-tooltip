@@ -1,5 +1,5 @@
 -- Data/Blacksmithing.lua
--- Generated automatically by Tools/build_data.py from the client (WOW-71346patch1.60.1_Retail).
+-- Generated automatically by Tools/build_data.py from the client (WOW-71542patch1.60.1_Retail).
 -- Do not edit by hand; run the script again instead.
 local _, ns = ...
 
@@ -423,6 +423,7 @@ ns.RegisterRecipes(164, {
     [1252367] = { 300, "Bagh Nakh", { 251290, 10, 251291, 10, 249726, 10, 7910, 4, 12361, 4 }, 250618, 320, 330, 340 },
     [1252368] = { 300, "Legionite Glaive", { 251290, 15, 251291, 6, 249726, 10, 248820, 4, 248822, 1 }, 250619, 320, 330, 340 },
     [1263073] = { 300, "Master Forge", { 273127, 1, 12359, 5, 8170, 2 }, 279955, 300, 300, 300 },
+    [1277780] = { 300, "Dark Iron Brazier", { 266139, 1, 12360, 12, 11371, 8 }, 266145, 315, 315, 315 },
     [1292945] = { 300, "Justice Leggings", { 274030, 5, 12360, 4, 251291, 18, 18567, 1 }, 273908, 320, 325, 330 },
     [1292946] = { 300, "Justice Gauntlets", { 274030, 3, 12360, 2, 251291, 12, 18567, 1 }, 273909, 320, 325, 330 },
     [1292947] = { 300, "Justice Spaulders", { 274030, 3, 12360, 2, 251291, 12, 18567, 1 }, 273910, 320, 325, 330 },

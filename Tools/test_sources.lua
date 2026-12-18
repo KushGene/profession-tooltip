@@ -478,25 +478,31 @@ ns.SetOption("recipeFilter", "OTHER")
 check(#visible() == 17, "recipes without a known place are 'other'")
 ns.SetOption("recipeFilter", "ALL")
 
--- Row tooltip
+-- Row tooltip (text hover -> GameTooltip only; icon hover -> Blizzard item preview only)
 rows[2].scripts.OnEnter(rows[2])
 text = table.concat(GameTooltip.lines, "\n")
 check(GameTooltip.lines[1]:find("^|T.-|t Trainer Potion$") and contains(text, "Requires Alchemy (50)"), "row tooltip: icon, name and skill")
 check(contains(text, "2× Item 10") and contains(text, "Trainer:|r 1s 50c"), "row tooltip: reagents and source")
--- Item preview next to it: recipe item, otherwise the crafted item, otherwise the spell
 local preview
 for _, frame in ipairs(frames) do
     if frame.name == "ProfessionTooltipItemPreview" then preview = frame end
 end
-check(preview and preview.shown and preview.item == 20, "preview shows the crafted item when there is no recipe item")
-check(rows[2].icon.kind == "Texture", "rows have an icon")
-rows[2].scripts.OnLeave(rows[2])
-check(not preview.shown, "preview hides with the row tooltip")
+check(preview == nil or not preview.shown, "hovering row text does not show the item preview at the same time")
+check(rows[2].icon.kind == "Texture" and rows[2].iconButton ~= nil, "rows have an icon button")
+rows[2].iconButton.scripts.OnEnter(rows[2].iconButton)
+for _, frame in ipairs(frames) do
+    if frame.name == "ProfessionTooltipItemPreview" then preview = frame end
+end
+check(preview and preview.shown and preview.item == 20, "hovering icon shows the crafted item when there is no recipe item")
+check(not GameTooltip.shown, "hovering icon hides the row info tooltip")
+rows[2].iconButton.scripts.OnLeave(rows[2].iconButton)
+check(not preview.shown, "preview hides when leaving the icon")
 check(ns.GetRecipeItem(2) == 500 and ns.GetRecipeItem(1) == nil, "recipe item from the source data")
 ns.RegisterRecipeItems({ [600] = 1, [601] = 1 })
 check(ns.GetRecipeItem(1) == 600, "recipe item from the client data, lowest ID first")
-rows[2].scripts.OnEnter(rows[2])
+rows[2].iconButton.scripts.OnEnter(rows[2].iconButton)
 check(preview.item == 600, "preview prefers the recipe item (its tooltip includes the product)")
+rows[2].iconButton.scripts.OnLeave(rows[2].iconButton)
 slider:SetValue(22)
 rows[17].scripts.OnEnter(rows[17])
 check(not contains(table.concat(GameTooltip.lines, "\n"), "Requires"), "no skill line while the required skill is unknown")
@@ -504,8 +510,10 @@ local fillerRow
 for _, row in ipairs(rows) do
     if row.entry and row.entry.spellID >= 100 then fillerRow = row end
 end
-fillerRow.scripts.OnEnter(fillerRow)
+fillerRow.iconButton.scripts.OnEnter(fillerRow.iconButton)
 check(preview.spell == fillerRow.entry.spellID and rawget(preview, "item") == nil, "preview shows the spell for a recipe without any item")
+fillerRow.iconButton.scripts.OnLeave(fillerRow.iconButton)
+rows[17].scripts.OnEnter(rows[17])
 slider:SetValue(0)
 check(not contains(table.concat(GameTooltip.lines, "\n"), L["RECIPES_CLICK_MAP"]), "no map hint without a vendor")
 check(contains(table.concat(GameTooltip.lines, "\n"), L["RECIPES_CLICK_LINK"]), "link hint without a vendor")

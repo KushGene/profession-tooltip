@@ -15,6 +15,8 @@ local recipeProfession = {} -- [spellID] = skillLineID
 local recipeItems = {}      -- [recipe item] = taught spell
 local createdCounts = {}    -- [spellID] = crafted quantity (> 1)
 local vendorPrices = {}     -- [itemID] = unit vendor buy price in copper
+local skillBooks = {}       -- [spellID] = { profession, skill, maxRank, itemID, name }
+local skillBookByItem = {}  -- [itemID] = spellID
 local itemsBySpell          -- [spellID] = recipe item, built on demand
 local reagentIndex          -- [itemID] = { spellID, ... }, sorted; built on demand
 local createdIndex          -- [itemID] = { spellID, ... } for crafted items
@@ -43,6 +45,40 @@ function ns.RegisterVendorPrices(list)
     for itemID, price in pairs(list) do
         vendorPrices[itemID] = price
     end
+end
+
+function ns.RegisterSkillBooks(list)
+    for spellID, entry in pairs(list) do
+        local book = {
+            profession = entry[1],
+            skill = entry[2],
+            maxRank = entry[3],
+            itemID = entry[4],
+            name = entry[5],
+        }
+        skillBooks[spellID] = book
+        skillBookByItem[book.itemID] = spellID
+    end
+end
+
+function ns.GetSkillBook(spellID)
+    local book = skillBooks[spellID]
+    if book then
+        return book, book.profession
+    end
+end
+
+function ns.ForEachSkillBook(callback)
+    for spellID, book in pairs(skillBooks) do
+        callback(spellID, book, book.profession)
+    end
+end
+
+function ns.IsSkillBookKnown(spellID)
+    local book = skillBooks[spellID]
+    if not book then return false end
+    local _, maxRank = ns.GetProfessionRank(book.profession)
+    return maxRank ~= nil and maxRank >= book.maxRank
 end
 
 -- Returns recipe and profession; also covers scanned recipes without a DB entry
@@ -151,6 +187,8 @@ end
 
 -- Recipe item that teaches a spell (or nil): from the client data, otherwise from the source data
 function ns.GetRecipeItem(spellID)
+    local book = skillBooks[spellID]
+    if book then return book.itemID end
     if not itemsBySpell then
         itemsBySpell = {}
         for itemID, taught in pairs(recipeItems) do
@@ -168,7 +206,7 @@ end
 
 -- Spell taught by a recipe item (or nil)
 function ns.GetSpellTaughtBy(itemID)
-    local spellID = recipeItems[itemID]
+    local spellID = recipeItems[itemID] or skillBookByItem[itemID]
     if spellID then return spellID end
     local matched = matchedByName[itemID]
     if matched == nil then

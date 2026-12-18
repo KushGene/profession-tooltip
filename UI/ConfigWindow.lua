@@ -205,6 +205,7 @@ local function BuildExtrasTab(page)
     col:Header(L["SECTION_EXTRAS"])
     col:Check(Option("showAltKnown", "OPT_ALT_KNOWN", "OPT_ALT_KNOWN_DESC"))
     col:Check(Option("showRecipeItemInfo", "OPT_RECIPE_ITEMS", "OPT_RECIPE_ITEMS_DESC"))
+    col:Check(Option("showRecipeVendorPrice", "OPT_RECIPE_VENDOR_PRICE", "OPT_RECIPE_VENDOR_PRICE_DESC"))
     col:Check(Option("showCraftedBy", "OPT_CRAFTED_BY", "OPT_CRAFTED_BY_DESC"))
     col:Check(Option("showCraftedReagents", "OPT_CRAFTED_REAGENTS", "OPT_CRAFTED_REAGENTS_DESC", IsCraftedShown, true))
     col:Check(Option("showStockCount", "OPT_STOCK", "OPT_STOCK_DESC", IsDetailed))
@@ -359,7 +360,23 @@ local TABS = {
 -- ----------------------------------------------------------------------------
 -- Preview
 -- ----------------------------------------------------------------------------
--- Sample reagents of the professions shown in the tooltip (otherwise of all professions)
+local PREVIEW_RECIPES = {
+    { profession = 185, item = 6325 },  -- Recipe: Brilliant Smallfish (Cooking, both factions)
+    { profession = 171, item = 5640 },  -- Recipe: Rage Potion (Alchemy, both factions)
+    { profession = 129, item = 16112 }, -- Manual: Heavy Silk Bandage (First Aid, both factions)
+}
+
+local function GetPreviewRecipe()
+    for _, entry in ipairs(PREVIEW_RECIPES) do
+        if ns.IsProfessionShown(entry.profession) then return entry.item end
+    end
+    for _, entry in ipairs(PREVIEW_RECIPES) do
+        if not ns.db.disabledProfessions[entry.profession] then return entry.item end
+    end
+    return PREVIEW_RECIPES[1].item
+end
+
+-- Sample reagents of the professions shown in the tooltip (otherwise of all professions), plus a sample vendor recipe
 local function GetPreviewItems()
     local items, seen = {}, {}
     local function Collect(onlyShown)
@@ -374,6 +391,10 @@ local function GetPreviewItems()
     Collect(true)
     if #items == 0 then
         Collect(false)
+    end
+    local recipeItem = GetPreviewRecipe()
+    if recipeItem and not seen[recipeItem] then
+        items[#items + 1] = recipeItem
     end
     return items
 end
@@ -650,9 +671,9 @@ local function CreateWindow()
     divider:SetPoint("BOTTOMLEFT", RIGHT_X - 18, 20)
 
     frame.preview = CreatePreview(frame)
+    frame:Hide()
     frame:SetScript("OnShow", function() Refresh() end)
     frame:SetScript("OnHide", function() frame.MarkActiveTabSeen() end)
-    frame:Hide()
     return frame
 end
 

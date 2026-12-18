@@ -192,3 +192,7 @@ L["RECIPES_CLICK_LINK"] = "Clic: copiar el enlace de ForeverDB (todas las fuente
 L["RECIPES_RIGHTCLICK_LINK"] = "Clic derecho: copiar el enlace de ForeverDB (todas las fuentes)"
 L["LINK_TITLE"] = "Copiar enlace"
 L["LINK_HINT"] = "Ctrl+C copia el enlace, Esc cierra."
+L["OPT_RECIPE_VENDOR_PRICE"] = "Precio de subasta y vendedor en recetas"
+L["OPT_RECIPE_VENDOR_PRICE_DESC"] = "En las recetas vendidas por un vendedor, muestra el precio de subasta (Auctionator) encima del precio de vendedor."
+L["RECIPE_AUCTION_PRICE"] = "Subasta:"
+L["RECIPE_VENDOR_PRICE"] = "Vendedor:"

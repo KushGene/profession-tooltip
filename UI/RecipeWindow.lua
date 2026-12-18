@@ -54,6 +54,11 @@ local function HasRecipes(professionID)
         ns.ForEachRecipe(function(_, _, id)
             recipeProfessions[id] = true
         end)
+        if ns.ForEachSkillBook then
+            ns.ForEachSkillBook(function(_, _, id)
+                recipeProfessions[id] = true
+            end)
+        end
     end
     return recipeProfessions[professionID]
 end
@@ -105,6 +110,14 @@ local function CompareEntries(a, b)
     return a.spellID < b.spellID
 end
 
+local function SkillBookName(book)
+    local name = C_Item and C_Item.GetItemNameByID and C_Item.GetItemNameByID(book.itemID)
+    if not name and ns.ItemName then
+        ns.ItemName(book.itemID)
+    end
+    return name or book.name
+end
+
 local function BuildEntries(professionID)
     wipe(entries)
     missingCount, totalCount = 0, 0
@@ -112,24 +125,36 @@ local function BuildEntries(professionID)
     local rank = ns.GetProfessionRank(professionID)
     local filter = ns.db.recipeFilter
     local learnableOnly = ns.db.recipeLearnableOnly
-    ns.ForEachRecipe(function(spellID, recipe, id)
-        if id ~= professionID then return end
-        totalCount = totalCount + 1
-        if ns.GetKnownDifficulty(spellID) then return end
+    local function AddMissingEntry(spellID, name, skill, icon, isSkillBook)
         missingCount = missingCount + 1
-        local skill = ns.GetRequiredSkill(spellID, recipe)
         local tooHigh = rank ~= nil and skill > rank
         if (filter == "ALL" or ns.HasSourceKind(spellID, filter)) and not (learnableOnly and (tooHigh or not rank)) then
             entries[#entries + 1] = {
                 spellID = spellID,
-                name = ns.GetRecipeName(spellID, recipe) or ("#" .. spellID),
+                name = name,
                 skill = skill,
                 tooHigh = tooHigh,
                 summary = ns.GetSourceSummary(spellID),
-                icon = GetRecipeIcon(spellID, recipe),
+                icon = icon,
+                isSkillBook = isSkillBook,
             }
         end
+    end
+    ns.ForEachRecipe(function(spellID, recipe, id)
+        if id ~= professionID then return end
+        totalCount = totalCount + 1
+        if ns.GetKnownDifficulty(spellID) then return end
+        AddMissingEntry(spellID, ns.GetRecipeName(spellID, recipe) or ("#" .. spellID),
+            ns.GetRequiredSkill(spellID, recipe), GetRecipeIcon(spellID, recipe), false)
     end)
+    if ns.ForEachSkillBook then
+        ns.ForEachSkillBook(function(spellID, book, id)
+            if id ~= professionID then return end
+            totalCount = totalCount + 1
+            if ns.IsSkillBookKnown(spellID) then return end
+            AddMissingEntry(spellID, SkillBookName(book), book.skill, GetRecipeIcon(spellID, nil), true)
+        end)
+    end
     table.sort(entries, CompareEntries)
 end
 
@@ -143,9 +168,6 @@ local function GetItemTooltip()
         -- Own tooltip: the item hook in Tooltip.lua only touches GameTooltip/ItemRefTooltip,
         -- so the preview stays the plain Blizzard tooltip
         itemTooltip = CreateFrame("GameTooltip", "ProfessionTooltipItemPreview", UIParent, "GameTooltipTemplate")
-        itemTooltip.icon = itemTooltip:CreateTexture(nil, "ARTWORK")
-        itemTooltip.icon:SetSize(36, 36)
-        itemTooltip.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
     end
     return itemTooltip
 end
@@ -154,9 +176,9 @@ local function HideItemPreview()
     if itemTooltip then itemTooltip:Hide() end
 end
 
-local function ShowItemPreview(spellID, recipe)
+local function ShowItemPreview(anchor, spellID, recipe)
     local tooltip = GetItemTooltip()
-    tooltip:SetOwner(GameTooltip, "ANCHOR_NONE")
+    tooltip:SetOwner(anchor, "ANCHOR_RIGHT")
     local itemID = GetPreviewItem(spellID, recipe)
     if itemID then
         tooltip:SetItemByID(itemID)
@@ -166,24 +188,6 @@ local function ShowItemPreview(spellID, recipe)
         return
     end
     tooltip:Show()
-
-    -- Right of the info tooltip, or left of it if there is no room on the screen
-    local right, screenRight = GameTooltip:GetRight(), UIParent:GetRight()
-    local roomRight = true
-    if right and screenRight then
-        local scale = tooltip:GetEffectiveScale() / UIParent:GetEffectiveScale()
-        roomRight = right + (tooltip:GetWidth() + 40) * scale <= screenRight
-    end
-    tooltip:ClearAllPoints()
-    tooltip.icon:ClearAllPoints()
-    if roomRight then
-        tooltip:SetPoint("TOPLEFT", GameTooltip, "TOPRIGHT", 40, 0)
-        tooltip.icon:SetPoint("TOPRIGHT", tooltip, "TOPLEFT", -2, -2)
-    else
-        tooltip:SetPoint("TOPRIGHT", GameTooltip, "TOPLEFT", -40, 0)
-        tooltip.icon:SetPoint("TOPLEFT", tooltip, "TOPRIGHT", 2, -2)
-    end
-    tooltip.icon:SetTexture(GetRecipeIcon(spellID, recipe))
 end
 
 -- ----------------------------------------------------------------------------
@@ -193,7 +197,12 @@ local function ShowRowTooltip(row)
     local entry = row.entry
     if not entry then return end
     local recipe, professionID = ns.GetRecipe(entry.spellID)
-    if not recipe then return end
+    local book
+    if not recipe and ns.GetSkillBook then
+        book, professionID = ns.GetSkillBook(entry.spellID)
+    end
+    if not (recipe or book) then return end
+    HideItemPreview()
     GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
     GameTooltip:AddLine("|T" .. GetRecipeIcon(entry.spellID, recipe) .. ":18:18:0:0:64:64:5:59:5:59|t " .. entry.name, 1, 0.82, 0)
     if entry.skill > 0 then
@@ -202,16 +211,25 @@ local function ShowRowTooltip(row)
             color[1], color[2], color[3])
     end
 
-    local parts = {}
-    local reagents = ns.GetRecipeReagents(recipe)
-    for i = 1, #reagents, 2 do
-        parts[#parts + 1] = reagents[i + 1] .. "× " .. ns.ItemName(reagents[i])
-    end
-    if #parts > 0 then
-        GameTooltip:AddLine(table.concat(parts, ", "), 0.8, 0.8, 0.8, true)
+    if recipe then
+        local parts = {}
+        local reagents = ns.GetRecipeReagents(recipe)
+        for i = 1, #reagents, 2 do
+            parts[#parts + 1] = reagents[i + 1] .. "× " .. ns.ItemName(reagents[i])
+        end
+        if #parts > 0 then
+            GameTooltip:AddLine(table.concat(parts, ", "), 0.8, 0.8, 0.8, true)
+        end
     end
 
     GameTooltip:AddLine(" ")
+    if ns.db.showRecipeVendorPrice and ns.GetAuctionPrice then
+        local recipeItem = ns.GetRecipeItem(entry.spellID)
+        local ahPrice = recipeItem and ns.GetAuctionPrice(recipeItem)
+        if ahPrice then
+            GameTooltip:AddLine(L["RECIPE_AUCTION_PRICE"] .. " " .. ns.FormatMoney(ahPrice), 0.7, 0.7, 0.7)
+        end
+    end
     local lines = ns.GetSourceLines(entry.spellID, MAX_TOOLTIP_VENDORS)
     if lines then
         for _, line in ipairs(lines) do
@@ -228,7 +246,6 @@ local function ShowRowTooltip(row)
         GameTooltip:AddLine(L["RECIPES_CLICK_LINK"], 0.5, 0.75, 1)
     end
     GameTooltip:Show()
-    ShowItemPreview(entry.spellID, recipe)
 end
 
 -- ----------------------------------------------------------------------------
@@ -296,6 +313,13 @@ local function ShowLink(link)
     linkFrame.box:HighlightText()
 end
 
+local function OnRowClick(row, button)
+    if not row.entry then return end
+    if button == "RightButton" or not ns.ShowSourceOnMap(row.entry.spellID) then
+        ShowLink(ns.GetSourceLink(row.entry.spellID))
+    end
+end
+
 local function CreateRow(parent, index)
     local row = CreateFrame("Button", nil, parent)
     row:SetHeight(ROW_HEIGHT)
@@ -315,13 +339,31 @@ local function CreateRow(parent, index)
     row.source:SetJustifyH("RIGHT")
     row.source:SetWordWrap(false)
 
-    row.icon = row:CreateTexture(nil, "ARTWORK")
+    row.iconButton = CreateFrame("Button", nil, row)
+    row.iconButton:SetSize(ICON_SIZE + 4, ROW_HEIGHT)
+    row.iconButton:SetPoint("LEFT", row.skill, "RIGHT", 6, 0)
+    row.iconButton:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    row.iconButton:SetScript("OnEnter", function(self)
+        if not row.entry then return end
+        GameTooltip:Hide()
+        row:LockHighlight()
+        ShowItemPreview(self, row.entry.spellID, ns.GetRecipe(row.entry.spellID))
+    end)
+    row.iconButton:SetScript("OnLeave", function()
+        HideItemPreview()
+        row:UnlockHighlight()
+    end)
+    row.iconButton:SetScript("OnClick", function(_, button)
+        OnRowClick(row, button)
+    end)
+
+    row.icon = row.iconButton:CreateTexture(nil, "ARTWORK")
     row.icon:SetSize(ICON_SIZE, ICON_SIZE)
-    row.icon:SetPoint("LEFT", row.skill, "RIGHT", 8, 0)
+    row.icon:SetPoint("CENTER")
     row.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
 
     row.name = row:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
-    row.name:SetPoint("LEFT", row.icon, "RIGHT", 6, 0)
+    row.name:SetPoint("LEFT", row.iconButton, "RIGHT", 4, 0)
     row.name:SetPoint("RIGHT", row.source, "LEFT", -8, 0)
     row.name:SetJustifyH("LEFT")
     row.name:SetWordWrap(false)
@@ -330,12 +372,7 @@ local function CreateRow(parent, index)
     -- Click: world map and map pin on the vendor; right-click (or click without a vendor):
     -- the recipe's ForeverDB page, which lists every source (e.g. all creatures of a world drop)
     row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-    row:SetScript("OnClick", function(self, button)
-        if not self.entry then return end
-        if button == "RightButton" or not ns.ShowSourceOnMap(self.entry.spellID) then
-            ShowLink(ns.GetSourceLink(self.entry.spellID))
-        end
-    end)
+    row:SetScript("OnClick", OnRowClick)
     row:SetScript("OnLeave", function()
         GameTooltip:Hide()
         HideItemPreview()
@@ -354,7 +391,7 @@ local function UpdateRows()
             if entry.tooHigh then
                 color = COLOR_TOO_HIGH
             elseif professionID and ns.HasProfession(professionID) then
-                color = DIFFICULTY_COLORS[ns.GetRecipeDifficulty(entry.spellID)] or COLOR_NORMAL
+                color = (not entry.isSkillBook and DIFFICULTY_COLORS[ns.GetRecipeDifficulty(entry.spellID)]) or COLOR_NORMAL
             end
             row.skill:SetText(entry.skill > 0 and entry.skill or "–")
             row.skill:SetTextColor(color[1], color[2], color[3])

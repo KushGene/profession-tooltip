@@ -42,7 +42,7 @@ ns.On("SETTINGS_CHANGED", ClearCache)
 ns.On("DATA_CHANGED", ClearCache)
 
 local function IsVolatile()
-    return ns.db.showStockCount or ns.db.showRecipeValue or ns.db.showCraftCost
+    return ns.db.showStockCount or ns.db.showRecipeValue or ns.db.showCraftCost or ns.db.showRecipeVendorPrice
 end
 
 -- Darkmoon lines mark quests the character is still too low for
@@ -117,6 +117,7 @@ local function GetAuctionPrice(itemID)
     local ok, price = pcall(api.GetAuctionPriceByItemID, "ProfessionTooltip", itemID)
     return ok and price or nil
 end
+ns.GetAuctionPrice = GetAuctionPrice
 
 function ns.IsAuctionatorAvailable()
     local api = Auctionator and Auctionator.API and Auctionator.API.v1
@@ -286,17 +287,43 @@ end
 -- ----------------------------------------------------------------------------
 -- Section 1: recipe item
 -- ----------------------------------------------------------------------------
-local function AddRecipeItemSection(lines, itemID)
+local function AddRecipePriceLines(lines, itemID, spellID, indent)
+    if not ns.GetRecipeVendorPrice then return end
+    local vendorPrice, limited = ns.GetRecipeVendorPrice(spellID)
+    if not vendorPrice then return end
+    local ahPrice = GetAuctionPrice(itemID)
+    if ahPrice then
+        lines[#lines + 1] = indent .. Colorize(COLOR_HINT, L["RECIPE_AUCTION_PRICE"]) .. " " .. FormatMoney(ahPrice)
+    end
+    local vendorText = indent .. Colorize(COLOR_HINT, L["RECIPE_VENDOR_PRICE"]) .. " " .. FormatMoney(vendorPrice)
+    if limited then
+        vendorText = vendorText .. " " .. Colorize(COLOR_HINT, "(" .. L["SOURCE_LIMITED"] .. ")")
+    end
+    lines[#lines + 1] = vendorText
+end
+
+local function ResolveRecipeOrBook(itemID)
     local spellID = ns.GetSpellTaughtBy(itemID)
-    if not spellID then return end
+    if not spellID then return nil end
     local recipe, professionID = ns.GetRecipe(spellID)
-    if not recipe or ns.db.disabledProfessions[professionID] then return end
+    local book
+    if not recipe and ns.GetSkillBook then
+        book, professionID = ns.GetSkillBook(spellID)
+    end
+    if not (recipe or book) or ns.db.disabledProfessions[professionID] then return nil end
+    return spellID, recipe, book, professionID
+end
+
+local function AddRecipeItemSection(lines, itemID)
+    local spellID, recipe, book, professionID = ResolveRecipeOrBook(itemID)
+    if not spellID then return end
 
     local profession = ns.GetProfession(professionID)
-    local skill = ns.GetRequiredSkill(spellID, recipe)
+    local skill = recipe and ns.GetRequiredSkill(spellID, recipe) or book.skill
     local rank = ns.GetProfessionRank(professionID)
+    local known = recipe and (ns.GetKnownDifficulty(spellID) ~= nil) or (book and ns.IsSkillBookKnown(spellID))
     local status
-    if ns.GetKnownDifficulty(spellID) then
+    if known then
         status = Colorize(COLOR_GOOD, L["RECIPE_KNOWN"])
     elseif not rank then
         status = Colorize(COLOR_UNKNOWN, L["RECIPE_NO_PROFESSION"])
@@ -307,7 +334,7 @@ local function AddRecipeItemSection(lines, itemID)
     end
     lines[#lines + 1] = Icon(profession, 14) .. " " .. Colorize(COLOR_GOLD, ns.GetProfessionName(professionID) .. ":") .. " " .. status
 
-    if ns.db.showAltKnown then
+    if recipe and ns.db.showAltKnown then
         local knowing = ns.GetAltsKnowing(spellID)
         if knowing then
             lines[#lines + 1] = "   " .. Colorize(COLOR_HINT, L["KNOWN_BY"]) .. " " .. table.concat(knowing, ", ")
@@ -317,6 +344,16 @@ local function AddRecipeItemSection(lines, itemID)
             lines[#lines + 1] = "   " .. Colorize(COLOR_HINT, L["LEARNABLE_BY"]) .. " " .. table.concat(learners, ", ")
         end
     end
+
+    if ns.db.showRecipeVendorPrice then
+        AddRecipePriceLines(lines, itemID, spellID, "   ")
+    end
+end
+
+local function AddRecipePriceSection(lines, itemID)
+    local spellID = ResolveRecipeOrBook(itemID)
+    if not spellID then return end
+    AddRecipePriceLines(lines, itemID, spellID, "")
 end
 
 -- ----------------------------------------------------------------------------
@@ -606,6 +643,8 @@ local function BuildLines(itemID, shift)
     end
     if db.showRecipeItemInfo then
         Section(AddRecipeItemSection, itemID)
+    elseif db.showRecipeVendorPrice then
+        Section(AddRecipePriceSection, itemID)
     end
     if db.showCraftedBy then
         Section(AddCraftedSection, itemID)

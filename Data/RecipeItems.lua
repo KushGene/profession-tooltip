@@ -1,5 +1,5 @@
 -- Data/RecipeItems.lua
--- Generated automatically by Tools/build_data.py from the client (WOW-71037patch1.60.1_Retail).
+-- Generated automatically by Tools/build_data.py from the client (WOW-71542patch1.60.1_Retail).
 local _, ns = ...
 
 -- [recipe item] = taught spell
@@ -1544,6 +1544,12 @@ ns.RegisterRecipeItems({
     [264238] = 1266941,
     [264239] = 1266942,
     [264240] = 1266943,
+    [266132] = 1277779,
+    [266133] = 1277780,
+    [266134] = 1277781,
+    [266135] = 1277782,
+    [266136] = 1277783,
+    [266137] = 1277784,
     [269901] = 1286792,
     [269903] = 1286796,
     [273085] = 1263005,

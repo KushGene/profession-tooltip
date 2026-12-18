@@ -1,5 +1,5 @@
 -- Data/Enchanting.lua
--- Generated automatically by Tools/build_data.py from the client (WOW-71346patch1.60.1_Retail).
+-- Generated automatically by Tools/build_data.py from the client (WOW-71542patch1.60.1_Retail).
 -- Do not edit by hand; run the script again instead.
 local _, ns = ...
 
@@ -241,6 +241,7 @@ ns.RegisterRecipes(333, {
     [1249152] = { 300, "Libram of Holy Alacrity", { 14344, 4, 16203, 3, 16204, 4, 249431, 4, 249430, 2, 249409, 2, 10308, 4 }, 228175, 320, 340, 360 },
     [1249154] = { 300, "Totem of Thunder", { 14344, 1, 16203, 8, 16204, 10, 249431, 4, 249430, 2, 249409, 2, 11291, 4 }, 228176, 320, 340, 360 },
     [1263082] = { 300, "Arcane Forge", { 273128, 1, 14344, 2, 16203, 4 }, 279987, 300, 300, 300 },
+    [1277781] = { 300, "Wisplight Lantern", { 266140, 1, 20725, 12, 16203, 8 }, 266146, 315, 315, 315 },
     [1306520] = { 300, "Torch of Light", { 274030, 2, 20725, 1, 14344, 6, 16202, 5 }, 279246, 310, 318, 325 },
     [1306521] = { 300, "Steadfast Libram", { 274030, 1, 20725, 1, 16203, 2, 16204, 12 }, 279247, 310, 318, 325 },
     [1306522] = { 300, "Libram of Infusion", { 274030, 1, 20725, 1, 16203, 2, 16204, 12 }, 279248, 310, 318, 325 },

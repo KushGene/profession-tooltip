@@ -5,6 +5,21 @@ version is posted as "What's new" on CurseForge, Wago and GitHub.
 
 ## Unreleased
 
+## 1.5.0 – 2026-12-18
+
+### New
+- Added "Show recipe auction vs. vendor price" under Extras (disabled by default): for recipes sold by a vendor, displays the auction house price (Auctionator) above the vendor price (including reputation discounts and limited-supply notes) in recipe item tooltips, and adds the auction house price above vendor lines in the Missing recipes window
+- Added profession skill-cap books (Expert Cookbook, Expert First Aid - Under Wraps, Expert Fishing - The Bass and You) to the Missing recipes window and recipe item tooltips until your character reaches skill cap 225, complete with vendor locations, map pins and price comparison
+
+### Improved
+- Missing recipes window: hovering a recipe's icon shows only Blizzard's item tooltip while hovering the recipe text shows only Profession Tooltip's details, avoiding overlapping popups
+- Settings preview now includes a sample vendor recipe so recipe-item and price options can be previewed directly
+- Updated recipe data for WoW: Forever build 1.60.1.71542: 6 new level-300 recipes (Blessed Moonwell Water, Dark Iron Brazier, Wisplight Lantern, Moongazer's Lens, Drums of Glory, Shroud of Stars) and reduced reagent costs for 26 Alchemy recipes (including flasks and potions)
+- Updated recipe sources from ForeverDB.net's latest WoW: Forever data
+
+### Fixed
+- Fixed "NEW" option badges being dismissed before the user ever saw them when the settings window opened directly on the Extras tab
+
 ## 1.4.1 – 2026-12-09
 
 ### Improved

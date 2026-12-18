@@ -1,5 +1,5 @@
 -- Data/Tailoring.lua
--- Generated automatically by Tools/build_data.py from the client (WOW-71346patch1.60.1_Retail).
+-- Generated automatically by Tools/build_data.py from the client (WOW-71542patch1.60.1_Retail).
 -- Do not edit by hand; run the script again instead.
 local _, ns = ...
 
@@ -405,6 +405,7 @@ ns.RegisterRecipes(197, {
     [461727] = { 300, "Leather-Reinforced Runecloth Bag", { 14048, 5, 8170, 2, 14341, 1, 15407, 1 }, 227844, 315, 330, 345 },
     [1257495] = { 300, "Bottomless Reagent Bag", { 14048, 8, 14342, 4, 14344, 2, 249427, 5, 14341, 2, 249428, 5, 249429, 5 }, 254139, 315, 330, 345 },
     [1263080] = { 300, "Loom", { 273131, 1, 14048, 4, 4470, 4 }, 279959, 300, 300, 300 },
+    [1277784] = { 300, "Shroud of Stars", { 266143, 1, 14342, 12, 14048, 32 }, 266150, 315, 315, 315 },
     [1292941] = { 300, "Manaflare Pants", { 274030, 5, 14342, 3, 14048, 22, 14341, 8 }, 273904, 320, 325, 330 },
     [1292942] = { 300, "Manaflare Gloves", { 274030, 3, 14342, 2, 14048, 16, 14341, 8 }, 273905, 320, 325, 330 },
     [1292943] = { 300, "Manaflare Mantle", { 274030, 3, 14342, 2, 14048, 16, 14341, 8 }, 273906, 320, 325, 330 },

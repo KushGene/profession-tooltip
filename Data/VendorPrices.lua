@@ -1,6 +1,6 @@
 -- Data/VendorPrices.lua
 -- Data: ForeverDB.net (https://foreverdb.net). Reuse requires this credit (GPL-3.0 section 7(b)), see README.md.
--- Generated automatically by Tools/build_sources.py from ForeverDB's addon data (2026-11-28.863b70bc).
+-- Generated automatically by Tools/build_sources.py from ForeverDB's addon data (2026-12-18.303b37c2).
 -- Do not edit by hand; run the script again instead.
 local _, ns = ...
 
@@ -27,6 +27,7 @@ ns.RegisterVendorPrices({
     [2880] = 100,
     [2894] = 50,
     [3030] = 2,
+    [3356] = 120,
     [3371] = 4,
     [3372] = 40,
     [3466] = 2000,

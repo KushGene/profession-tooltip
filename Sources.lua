@@ -347,6 +347,26 @@ local function VendorLine(vendor)
     return text
 end
 
+-- Lowest usable vendor price (in copper, with reputation discount) and whether it is limited supply
+function ns.GetRecipeVendorPrice(spellID)
+    local source = ns.GetRecipeSource(spellID)
+    if not (source and source.vendors) then return nil end
+    local vendors = UsableVendors(source.vendors)
+    local bestPrice, bestLimited
+    for _, vendor in ipairs(vendors) do
+        if vendor.price and vendor.price > 0 then
+            local npc = GetNPC(vendor.npc)
+            local percent = npc and DiscountPercent(npc.faction) or 100
+            local price = percent < 100 and math.ceil(vendor.price * percent / 100) or vendor.price
+            if not bestPrice or price < bestPrice or (price == bestPrice and bestLimited and not vendor.limited) then
+                bestPrice = price
+                bestLimited = vendor.limited
+            end
+        end
+    end
+    return bestPrice, bestLimited
+end
+
 -- Best discount at trainers of this recipe's profession: percent paid and the factions that give it
 local function DiscountTrainerFactions(spellID)
     local professionID

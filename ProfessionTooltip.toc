@@ -66,6 +66,7 @@ Data\Names\zhCN.lua
 Data\Names\zhTW.lua
 Data\Gathering.lua
 Data\Darkmoon.lua
+Data\SkillBooks.lua
 
 Characters.lua
 Scanner.lua

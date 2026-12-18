@@ -1,5 +1,5 @@
 -- Data/Engineering.lua
--- Generated automatically by Tools/build_data.py from the client (WOW-71346patch1.60.1_Retail).
+-- Generated automatically by Tools/build_data.py from the client (WOW-71542patch1.60.1_Retail).
 -- Do not edit by hand; run the script again instead.
 local _, ns = ...
 
@@ -257,6 +257,7 @@ ns.RegisterRecipes(202, {
     [1266941] = { 300, "SAF-T Nitro Boosts", { 238787, 1, 260813, 2 }, 260828, 320, 330, 340 },
     [1266942] = { 300, "EZ-Thro Magnetic Displacer", { 238788, 1, 260815, 1 }, 260829, 320, 330, 340 },
     [1266943] = { 300, "SAF-T Teleport", { 238786, 1, 260813, 2 }, 260830, 320, 330, 340 },
+    [1277782] = { 300, "Moongazer's Lens", { 266141, 1, 16006, 12, 16000, 4, 7191, 5 }, 266147, 315, 315, 315 },
     [1293849] = { 300, "Swiftfeather Arrow", { 251291, 8, 17056, 5, 7069, 1 }, 274387, 310, 315, 320 },
     [1293850] = { 300, "Swiftstrike Shot", { 251291, 8, 12365, 8, 7067, 1 }, 274388, 310, 315, 320 },
     [1306546] = { 300, "SAF-T Ultra Precision Scope", { 251290, 1, 251291, 12 }, 279272, 310, 318, 325 },

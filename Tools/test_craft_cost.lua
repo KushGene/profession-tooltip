@@ -242,13 +242,31 @@ check(contains(tooltipText(9101), "304c"), "refreshes after volatile cache expir
 assert(loadfile("UI/Widgets.lua"))("Test", ns)
 assert(loadfile("UI/ConfigWindow.lua"))("Test", ns)
 
-ns.db.lastTab = 1
+-- Regression: opening directly on Extras (lastTab = 4) must NOT dismiss NEW badges during window creation
+ns.db.lastTab = 4
 ns.OpenConfigWindow()
 local configFrame
 for _, f in ipairs(frames) do
     if f.name == "ProfessionTooltipConfigFrame" then configFrame = f end
 end
 check(configFrame ~= nil and configFrame:IsShown(), "config window opens")
+check(ns.IsOptionNew("showCraftCost") == true and ns.IsOptionNew("showRecipeVendorPrice") == true,
+    "NEW options stay unseen when window first opens on Extras")
+
+-- Preview cycles through reagents and includes a sample vendor recipe (5640 for Alchemy)
+check(configFrame.preview.itemID == 2447, "preview starts on first profession reagent")
+local previewTooltip
+for _, f in ipairs(frames) do
+    if f.name == "ProfessionTooltipPreview" then previewTooltip = f end
+end
+local nextBtn
+for _, f in ipairs(frames) do
+    if f.kind == "Button" and f.text == ">" then nextBtn = f end
+end
+check(previewTooltip ~= nil and nextBtn ~= nil, "preview tooltip and next button exist")
+nextBtn.scripts.OnClick(nextBtn)
+nextBtn.scripts.OnClick(nextBtn)
+check(configFrame.preview.itemID == 6325, "preview includes sample vendor recipe: " .. tostring(configFrame.preview.itemID))
 
 -- Find tab buttons (they have newDot and underline textures)
 local tabButtons = {}
@@ -260,7 +278,7 @@ end
 check(#tabButtons == 5, "all 5 tab buttons created")
 check(not tabButtons[1].newDot:IsShown() and tabButtons[4].newDot:IsShown(), "only Extras tab shows NEW dot")
 
--- Find the NEW badge frame
+-- Find the NEW badge frames
 local newBadges = {}
 for _, f in ipairs(frames) do
     local ft = rawget(f, "text")
@@ -268,19 +286,24 @@ for _, f in ipairs(frames) do
         newBadges[#newBadges + 1] = f
     end
 end
-check(#newBadges == 1 and newBadges[1]:IsShown(), "one NEW badge created and visible while unseen")
+local shownBadges = 0
+for _, badge in ipairs(newBadges) do
+    if badge:IsShown() then shownBadges = shownBadges + 1 end
+end
+check(#newBadges == 2 and shownBadges == 2, "two NEW badges created and visible while unseen")
 
--- Switch to Extras (tab 4), then switch back to Tab 1 -> marks Extras seen
-tabButtons[4].scripts.OnClick(tabButtons[4])
-check(ns.IsOptionNew("showCraftCost") == true, "still marked new while viewing Extras tab")
+-- Switch to Tab 1 -> marks Extras seen
 tabButtons[1].scripts.OnClick(tabButtons[1])
-check(ns.IsOptionNew("showCraftCost") == false, "marked seen after leaving Extras tab")
-check(not tabButtons[4].newDot:IsShown() and not newBadges[1]:IsShown(), "tab dot and badge hidden after leaving Extras")
+check(ns.IsOptionNew("showCraftCost") == false and ns.IsOptionNew("showRecipeVendorPrice") == false,
+    "marked seen after leaving Extras tab")
+check(not tabButtons[4].newDot:IsShown() and not newBadges[1]:IsShown() and not newBadges[2]:IsShown(),
+    "tab dot and badges hidden after leaving Extras")
 
 -- Also verify hiding while Extras is active marks it seen
 ns.db.seenNewOptions = {}
 tabButtons[4].scripts.OnClick(tabButtons[4])
 configFrame:Hide()
-check(ns.IsOptionNew("showCraftCost") == false, "marked seen when window hides while tab is active")
+check(ns.IsOptionNew("showCraftCost") == false and ns.IsOptionNew("showRecipeVendorPrice") == false,
+    "marked seen when window hides while tab is active")
 
 print(string.format("Crafting cost & badge tests passed (%d checks)", checks))

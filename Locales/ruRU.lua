@@ -186,3 +186,7 @@ L["RECIPES_CLICK_LINK"] = "Щелчок: скопировать ссылку For
 L["RECIPES_RIGHTCLICK_LINK"] = "Правый щелчок: скопировать ссылку ForeverDB (все источники)"
 L["LINK_TITLE"] = "Копировать ссылку"
 L["LINK_HINT"] = "Ctrl+C копирует ссылку, Esc закрывает."
+L["OPT_RECIPE_VENDOR_PRICE"] = "Цена аукциона и торговца для рецептов"
+L["OPT_RECIPE_VENDOR_PRICE_DESC"] = "Для рецептов у торговцев показывает цену на аукционе (Auctionator) над ценой у торговца."
+L["RECIPE_AUCTION_PRICE"] = "Аукцион:"
+L["RECIPE_VENDOR_PRICE"] = "Торговец:"
