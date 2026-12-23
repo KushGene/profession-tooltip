@@ -17,6 +17,19 @@ function Widgets.Backdrop(frame, bg, border)
     frame:SetBackdropBorderColor(unpack(border))
 end
 
+-- Windows sit above the game's panels, but below the world map while it is open
+function Widgets.KeepBelowMap(frame)
+    local function Update()
+        local mapOpen = WorldMapFrame and WorldMapFrame:IsShown()
+        frame:SetFrameStrata(mapOpen and "LOW" or "DIALOG")
+    end
+    if WorldMapFrame then
+        WorldMapFrame:HookScript("OnShow", Update)
+        WorldMapFrame:HookScript("OnHide", Update)
+    end
+    Update()
+end
+
 function Widgets.Line(parent, alpha)
     local line = parent:CreateTexture(nil, "ARTWORK")
     line:SetColorTexture(1, 1, 1, alpha or 0.08)

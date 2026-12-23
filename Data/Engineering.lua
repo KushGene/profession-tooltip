@@ -1,5 +1,5 @@
 -- Data/Engineering.lua
--- Generated automatically by Tools/build_data.py from the client (WOW-71542patch1.60.1_Retail).
+-- Generated automatically by Tools/build_data.py from the client (WOW-71619patch1.60.1_Retail).
 -- Do not edit by hand; run the script again instead.
 local _, ns = ...
 
@@ -17,11 +17,10 @@ ns.RegisterRecipes(202, {
     [1226210] = { 0, "Tinker: Teleport", { 238737, 1, 16006, 1, 15994, 1 }, 0, 280, 283, 285 },
     [1226211] = { 0, "Tinker: Nitro Boosts", { 238737, 1, 16006, 1, 16000, 1 }, 0, 280, 283, 285 },
     [1226212] = { 0, "Tinker: Magnetic Displacement", { 238737, 1, 16006, 1, 4387, 2 }, 0, 280, 283, 285 },
-    [1230656] = { 0, "Reagent Bot", { 4359, 1, 4361, 1 }, 279950, 20, 20, 20 },
-    [1249634] = { 0, "Sandpaper", { 249425, 2, 2996, 1 }, 249432, 130, 143, 155 },
     [3918] = { 1, "Rough Blasting Powder", { 2835, 1 }, 4357, 20, 30, 40 },
     [3919] = { 1, "Rough Dynamite", { 4357, 1, 2589, 1 }, 4358, 30, 45, 60 },
     [3920] = { 1, "Crafted Light Shot", { 4357, 1, 2840, 1 }, 8067, 30, 45, 60 },
+    [1230656] = { 20, "Reagent Bot", { 4359, 1, 4361, 1 }, 279950, 20, 20, 20 },
     [1266893] = { 25, "SAF-T Tabs", { 2589, 1, 249409, 1 }, 260784, 25, 28, 30 },
     [1266905] = { 25, "SAF-T Dynamite", { 4357, 2, 2589, 1 }, 260792, 25, 30, 35 },
     [3922] = { 30, "Handful of Copper Bolts", { 2840, 1 }, 4359, 45, 53, 60 },
@@ -52,6 +51,7 @@ ns.RegisterRecipes(202, {
     [3939] = { 120, "Lovingly Crafted Boomstick", { 4371, 2, 4359, 2, 4400, 1, 1206, 3 }, 4372, 145, 158, 170 },
     [3940] = { 120, "Shadow Goggles", { 2319, 4, 1210, 2 }, 4373, 145, 158, 170 },
     [3941] = { 120, "Small Bronze Bomb", { 4364, 4, 2841, 2, 4404, 1, 2592, 1 }, 4374, 120, 145, 170 },
+    [1249634] = { 120, "Sandpaper", { 249425, 2, 2996, 1 }, 249432, 130, 143, 155 },
     [3942] = { 125, "Whirring Bronze Gizmo", { 2841, 2, 2592, 1 }, 4375, 125, 150, 175 },
     [3944] = { 125, "Flame Deflector", { 4375, 1, 4402, 1 }, 4376, 125, 150, 175 },
     [3945] = { 125, "Heavy Blasting Powder", { 2838, 1 }, 4377, 125, 135, 145 },

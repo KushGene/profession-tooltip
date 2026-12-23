@@ -44,7 +44,8 @@ function methods:CreateTexture() return widget("Texture") end
 function methods:GetHighlightTexture() return widget("Texture") end
 function methods:GetThumbTexture() return widget("Texture") end
 function methods:AddLine(text) self.lines[#self.lines + 1] = text end
-function methods:SetOwner() self.lines = {} end
+function methods:SetOwner(owner) self.lines, self.owner = {}, owner end
+function methods:IsOwned(owner) return self.shown and rawget(self, "owner") == owner end
 function methods:SetItemByID(itemID) self.item, self.spell = itemID, nil end
 function methods:SetSpellByID(spellID) self.item, self.spell = nil, spellID end
 local frames = {}
@@ -364,6 +365,12 @@ check(pin[1] == 1434 and math.abs(pin[2] - 0.282) < 1e-9 and math.abs(pin[3] - 0
     "the game's map pin is set and tracked")
 check(opened == 1434 and arrow[1] == 1434 and arrow[4] == "Neutral Trader", "world map opens, TomTom gets the waypoint")
 pin, opened = nil, nil
+InCombatLockdown = function() return true end
+check(alliance.ShowSourceOnMap(2) == true and pin and opened == nil, "combat: pin is set, the blocked map stays closed")
+WorldMapFrame = { IsShown = function() return true end }
+check(alliance.ShowSourceOnMap(2) == true and opened == 1434, "combat: an open map still changes its zone")
+InCombatLockdown, WorldMapFrame = nil, nil
+pin, opened = nil, nil
 C_Map.CanSetUserWaypointOnMap = function() return false end
 check(alliance.ShowSourceOnMap(2) == true and pin == nil and opened == 1434, "no pin where the game doesn't allow one")
 C_Map.SetUserWaypoint = function() error("blocked") end
@@ -551,6 +558,15 @@ check(shown == nil and linkFrame.shown and linkBox().text == ns.GetSourceLink(ro
 ns.SetOption("recipeFilter", "ALL")
 OpenWorldMap = nil
 
+-- The tooltip follows the recipe under the mouse when the list scrolls
+rows[1].scripts.OnEnter(rows[1])
+local before = GameTooltip.lines[1]
+box.scripts.OnMouseWheel(box, -1)
+check(GameTooltip.lines[1] ~= before and contains(GameTooltip.lines[1], rows[1].entry.name), "tooltip follows while scrolling")
+box.scripts.OnMouseWheel(box, 1)
+check(GameTooltip.lines[1] == before, "tooltip follows back")
+rows[1].scripts.OnLeave(rows[1])
+
 -- Learning a recipe removes it from the list
 knownSpells[5] = true
 ns.Fire("DATA_CHANGED")
@@ -574,6 +590,22 @@ check(entryCount() == 1, "hidden window is not refreshed")
 ns.ToggleRecipeWindow()
 check(entryCount() == 0, "refreshed when shown again (Cooking has no trainer recipe)")
 ns.SetOption("recipeFilter", "ALL")
+
+-- The world map lies above the addon's windows while it is open
+local mapHooks, mapShown, strata = {}, false, nil
+WorldMapFrame = {
+    IsShown = function() return mapShown end,
+    HookScript = function(_, script, callback) mapHooks[script] = callback end,
+}
+ns.Widgets.KeepBelowMap({ SetFrameStrata = function(_, value) strata = value end })
+check(strata == "DIALOG", "window above the game's panels without the map")
+mapShown = true
+mapHooks.OnShow()
+check(strata == "LOW", "window below the open map")
+mapShown = false
+mapHooks.OnHide()
+check(strata == "DIALOG", "window is back on top once the map closes")
+WorldMapFrame = nil
 
 -- ----------------------------------------------------------------------------
 -- Shipped data: every entry must unpack, every vendor must be known

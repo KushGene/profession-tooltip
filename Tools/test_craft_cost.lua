@@ -276,7 +276,8 @@ for _, f in ipairs(frames) do
     end
 end
 check(#tabButtons == 5, "all 5 tab buttons created")
-check(not tabButtons[1].newDot:IsShown() and tabButtons[4].newDot:IsShown(), "only Extras tab shows NEW dot")
+check(tabButtons[1].newDot:IsShown() and not tabButtons[2].newDot:IsShown() and not tabButtons[3].newDot:IsShown()
+    and tabButtons[4].newDot:IsShown() and not tabButtons[5].newDot:IsShown(), "Tooltip and Extras tabs show NEW dots")
 
 -- Find the NEW badge frames
 local newBadges = {}
@@ -290,14 +291,18 @@ local shownBadges = 0
 for _, badge in ipairs(newBadges) do
     if badge:IsShown() then shownBadges = shownBadges + 1 end
 end
-check(#newBadges == 2 and shownBadges == 2, "two NEW badges created and visible while unseen")
+check(#newBadges == 6 and shownBadges == 6, "four Tooltip and two Extras badges visible while unseen")
 
 -- Switch to Tab 1 -> marks Extras seen
 tabButtons[1].scripts.OnClick(tabButtons[1])
 check(ns.IsOptionNew("showCraftCost") == false and ns.IsOptionNew("showRecipeVendorPrice") == false,
     "marked seen after leaving Extras tab")
-check(not tabButtons[4].newDot:IsShown() and not newBadges[1]:IsShown() and not newBadges[2]:IsShown(),
-    "tab dot and badges hidden after leaving Extras")
+shownBadges = 0
+for _, badge in ipairs(newBadges) do
+    if badge:IsShown() then shownBadges = shownBadges + 1 end
+end
+check(not tabButtons[4].newDot:IsShown() and tabButtons[1].newDot:IsShown() and shownBadges == 4,
+    "tab dot and badges hidden after leaving Extras, Tooltip tab still unseen")
 
 -- Also verify hiding while Extras is active marks it seen
 ns.db.seenNewOptions = {}

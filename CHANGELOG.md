@@ -5,6 +5,28 @@ version is posted as "What's new" on CurseForge, Wago and GitHub.
 
 ## Unreleased
 
+## 1.6.0 – 2026-12-23
+
+### New
+- Choose what the tooltip shows and when: the recipe list, unknown recipes and other professions can each be shown always or only while holding Shift, Ctrl or Alt (Tooltip tab, "What is shown when?"). Nothing changes until you pick something
+- Recipes of professions you have not learned can be shown while holding a key, e.g. Ctrl (off by default)
+- The key for the full list can be changed (Shift by default)
+- A one-time chat message points out new options after an update
+
+### Improved
+- The hint line names the keys that change the current tooltip, e.g. "Hold [Shift]: full list"
+- New installations start with a compact tooltip: 5 instead of 10 recipes per profession. Your own limit stays as it is
+- The full list no longer runs off the screen: very long lists (up to 170 recipes) stop at about 45 lines
+- Shortened lists of unknown recipes start with the useful ones; recipes that are already gray for you or whose required skill is unknown come last
+- Updated recipe data for WoW: Forever build 1.60.1.71619: corrected the required skill of 61 trainer recipes, mostly Tailoring (e.g. Woolen Bag 50 instead of 75, Mageweave Bag 190 instead of 205) and Blacksmithing
+- Updated recipe sources (ForeverDB, 2026-12-21): 97 recipes, mostly more precise or corrected drop sources; Kalldan Felmoon is now marked in the Barrens
+- "Only show my professions" and "Show icons of other professions" moved from the Professions tab to the Tooltip tab; your existing settings are taken over
+
+### Fixed
+- Missing recipes window: the tooltip now follows the recipe under the mouse while scrolling
+- The world map now opens above the addon's windows instead of behind them
+- Clicking a vendor recipe in combat no longer triggers the "action blocked" message; the map pin is still set
+
 ## 1.5.0 – 2026-12-18
 
 ### New

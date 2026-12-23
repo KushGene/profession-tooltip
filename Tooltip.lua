@@ -5,7 +5,7 @@
 --                                      and where to get the recipe            (extras)
 --   3. Reagent                       – which recipes use it                  (core feature)
 --   4. Darkmoon Faire turn-in        – amount and reward of the quest        (extras)
--- Finished lines are cached per item and Shift state, since tooltips (e.g. in bags)
+-- Finished lines are cached per item and display state (held keys), since tooltips (e.g. in bags)
 -- are rebuilt very often.
 local _, ns = ...
 local L = ns.L
@@ -28,12 +28,13 @@ local SECTION_UNKNOWN = "  |TInterface\\Buttons\\UI-GroupLoot-Pass-Up:14:14|t"
 local MAX_CRAFTED_RECIPES = 3
 local MAX_SOURCE_VENDORS = 2 -- per unlearned recipe in the "Crafted with" section
 local VOLATILE_CACHE_SECONDS = 3 -- stock and prices change -> cache only briefly
-local UNLIMITED = math.huge
+local MAX_FULL_LINES = 35 -- full list: more lines run off the screen (some threads have over 100 recipes)
+local MIN_FULL_RECIPES = 5 -- full list: every profession shows at least this many
 
 -- ----------------------------------------------------------------------------
 -- Cache
 -- ----------------------------------------------------------------------------
-local cache = {} -- [itemID] = { [1|2] = { lines = {...} | false, time = n } }  (2 = with Shift)
+local cache = {} -- [itemID] = { [state.slot] = { lines = {...} | false, time = n } }
 
 local function ClearCache()
     wipe(cache)
@@ -442,8 +443,51 @@ end
 -- ----------------------------------------------------------------------------
 -- Section 3: reagent
 -- ----------------------------------------------------------------------------
--- Appends the lines of a displayed profession. Returns: wantShiftHint, hasKnown
-local function AddProfessionGroup(lines, itemID, professionID, spells, shift)
+-- Unlearned recipes come sorted by skill. Those that no longer grant skill-ups, then those with
+-- an unknown skill go last, so a shortened list starts with the useful ones.
+local function SortUnknown(unknown)
+    local buckets = { {}, {}, {} }
+    for _, spellID in ipairs(unknown) do
+        local index = 1
+        if ns.GetRequiredSkill(spellID, ns.GetRecipe(spellID)) == 0 then
+            index = 3
+        elseif ns.GetRecipeDifficulty(spellID) == TRIVIAL then
+            index = 2
+        end
+        table.insert(buckets[index], spellID)
+    end
+    local sorted = {}
+    for _, bucket in ipairs(buckets) do
+        for _, spellID in ipairs(bucket) do
+            sorted[#sorted + 1] = spellID
+        end
+    end
+    return sorted
+end
+
+local HINT_KEYS = { "SHIFT", "CTRL", "ALT" }
+
+local function IsKeyMode(mode)
+    return mode ~= "ALWAYS" and mode ~= "NEVER"
+end
+
+-- "Hold [Shift]: full list  •  [Ctrl]: other professions" – only keys that change this tooltip.
+-- hints: [key] = { text, ... }
+local function FormatKeyHint(hints)
+    local parts = {}
+    for _, key in ipairs(HINT_KEYS) do
+        if hints[key] then
+            parts[#parts + 1] = "[" .. L["KEY_" .. key] .. "]: " .. table.concat(hints[key], ", ")
+        end
+    end
+    if #parts > 0 then
+        return string.format(L["HINT_HOLD"], table.concat(parts, "  •  "))
+    end
+end
+
+-- Appends the lines of a displayed profession. Returns: hasKnown
+-- want: collects what a held key would add (full, list, unknown)
+local function AddProfessionGroup(lines, itemID, professionID, spells, state, want)
     local db = ns.db
     local profession = ns.GetProfession(professionID)
     local rank, maxRank = ns.GetProfessionRank(professionID)
@@ -465,20 +509,27 @@ local function AddProfessionGroup(lines, itemID, professionID, spells, shift)
     end
 
     lines[#lines + 1] = FormatHeader(profession, rank, maxRank, #known, #spells)
-    if not db.detailed then
-        return false, #known > 0
+    if not state.list then
+        want.list = true
+        return #known > 0
     end
 
-    local wantHint = false
-    local limit = (shift or db.maxLinesPerProfession == 0) and UNLIMITED or db.maxLinesPerProfession
+    local full = state.full
+    -- Other professions requested by key: all their recipes are unlearned, a mere count would be useless
+    local showUnknown = state.unknown or (IsKeyMode(db.showOthers) and not ns.HasProfession(professionID))
+    local limit = db.maxLinesPerProfession
+    local shortened = not full and limit > 0 -- the key for the full list would show more
+    if not shortened then
+        limit = math.max(limit, MAX_FULL_LINES - #lines, MIN_FULL_RECIPES)
+    end
     local shown, trivialHidden = 0, 0
-    local hideTrivial = db.hideTrivialKnownOnShift and not shift and hasSkillupKnown
+    local hideTrivial = db.hideTrivialKnownOnShift and not full and hasSkillupKnown
     local grouped = db.groupByKnown
 
     local function AddOverflow(count)
         if count > 0 then
             lines[#lines + 1] = "   " .. Colorize(COLOR_UNKNOWN, string.format(L["MORE_RECIPES"], count))
-            wantHint = true
+            want.full = want.full or shortened
         end
     end
 
@@ -513,7 +564,7 @@ local function AddProfessionGroup(lines, itemID, professionID, spells, shift)
     end
     if trivialHidden > 0 then
         lines[#lines + 1] = "   " .. Colorize(COLOR_UNKNOWN, string.format(L["TRIVIAL_HIDDEN"], trivialHidden))
-        wantHint = true
+        want.full = true
     end
     if grouped then
         AddOverflow(overflowKnown)
@@ -525,11 +576,11 @@ local function AddProfessionGroup(lines, itemID, professionID, spells, shift)
         if grouped then
             lines[#lines + 1] = SECTION_UNKNOWN .. " " .. Colorize(COLOR_TOO_HIGH, L["SECTION_UNKNOWN"])
         end
-        if db.unknownOnlyOnShift and not shift then
+        if not showUnknown then
             lines[#lines + 1] = "   " .. Colorize(COLOR_UNKNOWN, string.format(L["UNKNOWN_COUNT"], #unknown))
-            wantHint = true
+            want.unknown = true
         else
-            for _, spellID in ipairs(unknown) do
+            for _, spellID in ipairs(SortUnknown(unknown)) do
                 if shown < limit then
                     lines[#lines + 1] = FormatRecipeLine(spellID, itemID, nil, rank)
                     shown = shown + 1
@@ -540,26 +591,28 @@ local function AddProfessionGroup(lines, itemID, professionID, spells, shift)
         end
     end
     AddOverflow(overflowKnown + overflowUnknown)
-    return wantHint, #known > 0
+    return #known > 0
 end
 
-local function AddIngredientSection(lines, itemID, shift)
+local function AddIngredientSection(lines, itemID, state)
     local spells = ns.GetRecipesForItem(itemID)
     if not spells then return end
     local db = ns.db
 
     -- The list is sorted by profession -> split it into groups.
-    -- Other professions (not learned, but not deselected) only appear as an icon.
-    local groups, order = {}, {}
+    -- Other professions (not learned, but not deselected) only appear as an icon until they
+    -- are shown; by key they follow after the own professions.
+    local groups, order, requested = {}, {}, {}
     local others, isOther = {}, {}
     for _, spellID in ipairs(spells) do
         local _, professionID = ns.GetRecipe(spellID)
-        if ns.IsProfessionShown(professionID) then
+        if ns.IsProfessionShown(professionID, state.others) then
             local group = groups[professionID]
             if not group then
                 group = {}
                 groups[professionID] = group
-                order[#order + 1] = professionID
+                local list = (IsKeyMode(db.showOthers) and not ns.HasProfession(professionID)) and requested or order
+                list[#list + 1] = professionID
             end
             group[#group + 1] = spellID
         elseif db.showOtherProfessionIcons and not db.disabledProfessions[professionID] and not isOther[professionID] then
@@ -567,15 +620,17 @@ local function AddIngredientSection(lines, itemID, shift)
             others[#others + 1] = professionID
         end
     end
+    for _, professionID in ipairs(requested) do
+        order[#order + 1] = professionID
+    end
     if #order == 0 and #others == 0 then return end
 
-    local wantShiftHint, wantScanHint = false, false
+    local want, wantScanHint = {}, false
     for index, professionID in ipairs(order) do
-        if index > 1 and db.detailed and db.spacing then
+        if index > 1 and state.list and db.spacing then
             lines[#lines + 1] = " "
         end
-        local wantHint, hasKnown = AddProfessionGroup(lines, itemID, professionID, groups[professionID], shift)
-        wantShiftHint = wantShiftHint or wantHint
+        local hasKnown = AddProfessionGroup(lines, itemID, professionID, groups[professionID], state, want)
         -- Hint only while neither a scan nor IsSpellKnown has found anything for an own profession
         if ns.HasProfession(professionID) and not ns.char.scanned[professionID] and not hasKnown then
             wantScanHint = true
@@ -587,7 +642,7 @@ local function AddIngredientSection(lines, itemID, shift)
         for i, professionID in ipairs(others) do
             icons[i] = Icon(ns.GetProfession(professionID), 16)
         end
-        if #order > 0 and db.detailed and db.spacing then
+        if #order > 0 and state.list and db.spacing then
             lines[#lines + 1] = " "
         end
         lines[#lines + 1] = Colorize(COLOR_HINT, L["OTHER_PROFESSIONS"]) .. "  " .. table.concat(icons, " ")
@@ -596,8 +651,21 @@ local function AddIngredientSection(lines, itemID, shift)
     if wantScanHint and db.showHints then
         lines[#lines + 1] = Colorize(COLOR_HINT, L["HINT_SCAN"])
     end
-    if wantShiftHint and not shift and db.showHints then
-        lines[#lines + 1] = Colorize(COLOR_HINT, L["HINT_SHIFT"])
+    if db.showHints then
+        local hints = {}
+        local function AddHint(key, text)
+            hints[key] = hints[key] or {}
+            table.insert(hints[key], L[text])
+        end
+        if want.full then AddHint(db.showFull, "HINT_FULL") end
+        if want.list and IsKeyMode(db.showList) then AddHint(db.showList, "HINT_LIST") end
+        -- "full list" already covers the unlearned recipes on the same key
+        if want.unknown and not (want.full and db.showUnknown == db.showFull) then AddHint(db.showUnknown, "HINT_UNKNOWN") end
+        if #others > 0 and IsKeyMode(db.showOthers) then AddHint(db.showOthers, "HINT_OTHERS") end
+        local hint = FormatKeyHint(hints)
+        if hint then
+            lines[#lines + 1] = Colorize(COLOR_HINT, hint)
+        end
     end
 end
 
@@ -628,7 +696,7 @@ end
 -- ----------------------------------------------------------------------------
 -- Assembly
 -- ----------------------------------------------------------------------------
-local function BuildLines(itemID, shift)
+local function BuildLines(itemID, state)
     local db = ns.db
     local lines = {}
     local function Section(add, ...)
@@ -651,17 +719,39 @@ local function BuildLines(itemID, shift)
     elseif db.showCraftCost then
         Section(AddCraftCostSection, itemID)
     end
-    Section(AddIngredientSection, itemID, shift)
+    Section(AddIngredientSection, itemID, state)
     if db.showDarkmoon then
         Section(AddDarkmoonSection, itemID)
     end
     return #lines > 0 and lines or false
 end
 
+-- What the held keys show right now. slot: one number per distinct content (cache key)
+local function GetDisplayState()
+    local db = ns.db
+    local held = {
+        SHIFT = IsShiftKeyDown(),
+        CTRL = IsControlKeyDown and IsControlKeyDown(),
+        ALT = IsAltKeyDown and IsAltKeyDown(),
+    }
+    local function Active(mode)
+        return mode == "ALWAYS" or held[mode] or false
+    end
+    local state = {
+        full = Active(db.showFull),
+        list = Active(db.showList),
+        unknown = Active(db.showUnknown),
+        others = Active(db.showOthers),
+    }
+    state.slot = (state.full and 1 or 0) + (state.list and 2 or 0) + (state.unknown and 4 or 0) + (state.others and 8 or 0)
+    return state
+end
+
 -- Appends the lines to a tooltip. Returns: true if anything was appended.
 function ns.AddTooltipLines(tooltip, itemID)
     if not itemID then return false end
-    local slot = IsShiftKeyDown() and 2 or 1
+    local state = GetDisplayState()
+    local slot = state.slot
     local entry = cache[itemID]
     if not entry then
         entry = {}
@@ -669,7 +759,7 @@ function ns.AddTooltipLines(tooltip, itemID)
     end
     local cached = entry[slot]
     if not cached or (IsVolatile() and GetTime() - cached.time > VOLATILE_CACHE_SECONDS) then
-        cached = { lines = BuildLines(itemID, slot == 2), time = GetTime() }
+        cached = { lines = BuildLines(itemID, state), time = GetTime() }
         entry[slot] = cached
     end
     local lines = cached.lines
@@ -682,9 +772,12 @@ function ns.AddTooltipLines(tooltip, itemID)
     return true
 end
 
--- Shift changes the content -> rebuild the open item tooltips immediately
+-- A used key changes the content -> rebuild the open item tooltips immediately
 ns.RegisterEvent("MODIFIER_STATE_CHANGED", function(_, key)
-    if key ~= "LSHIFT" and key ~= "RSHIFT" then return end
+    local db = ns.db
+    key = type(key) == "string" and key:match("^[LR](%u+)$") -- "LCTRL" -> "CTRL"
+    if not (db and key) then return end
+    if key ~= db.showFull and key ~= db.showList and key ~= db.showUnknown and key ~= db.showOthers then return end
     RefreshItemTooltips()
 end)
 

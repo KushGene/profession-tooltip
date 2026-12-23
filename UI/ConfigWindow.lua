@@ -16,6 +16,10 @@ local HEADER_STYLES = { "full", "icon", "name" }
 local HEADER_STYLE_LABELS = { full = "STYLE_FULL", icon = "STYLE_ICON", name = "STYLE_NAME" }
 local UNKNOWN_FILTERS = { "all", "learnable", "noGray" }
 local UNKNOWN_FILTER_LABELS = { all = "FILTER_ALL", learnable = "FILTER_LEARNABLE", noGray = "FILTER_NO_GRAY" }
+local DISPLAY_MODES = { "ALWAYS", "SHIFT", "CTRL", "ALT", "NEVER" }
+local UNKNOWN_MODES = { "ALWAYS", "SHIFT", "CTRL", "ALT" }
+local KEY_MODES = { "SHIFT", "CTRL", "ALT" }
+local DISPLAY_MODE_LABELS = { ALWAYS = "MODE_ALWAYS", SHIFT = "KEY_SHIFT", CTRL = "KEY_CTRL", ALT = "KEY_ALT", NEVER = "MODE_NEVER" }
 local MAX_CHARACTER_ROWS = 4 -- more pages instead of more rows: the Extras tab is full
 
 local window
@@ -35,16 +39,24 @@ local function Option(key, label, desc, enabled, indent)
     }
 end
 
+-- Always, while holding a key, or never
+local function DisplayMode(key, label, values, enabled)
+    local option = Option(key, label, label .. "_DESC", enabled)
+    option.values = values
+    option.format = function(value) return L[DISPLAY_MODE_LABELS[value]] end
+    return option
+end
+
 local function IsDetailed()
-    return ns.db.detailed
+    return ns.db.showList ~= "NEVER"
 end
 
 local function IsSkillShown()
-    return ns.db.detailed and ns.db.showSkill
+    return IsDetailed() and ns.db.showSkill
 end
 
-local function IsOnlyOwn()
-    return ns.db.onlyOwnProfessions
+local function AreOthersHidden()
+    return ns.db.showOthers ~= "ALWAYS"
 end
 
 -- "Not scanned yet: Alchemy, Herbalism" or nil
@@ -60,8 +72,13 @@ end
 -- ----------------------------------------------------------------------------
 local function BuildTooltipTab(page)
     local col = Widgets.NewColumn(page, 0, 0, LEFT_WIDTH)
+    col:Header(L["SECTION_DISPLAY"])
+    col:Choice(DisplayMode("showList", "OPT_SHOW_LIST", DISPLAY_MODES))
+    col:Choice(DisplayMode("showUnknown", "OPT_SHOW_UNKNOWN", UNKNOWN_MODES, IsDetailed))
+    col:Choice(DisplayMode("showFull", "OPT_SHOW_FULL", KEY_MODES, IsDetailed))
+    col:Choice(DisplayMode("showOthers", "OPT_SHOW_OTHERS", DISPLAY_MODES))
+    col:Check(Option("showOtherProfessionIcons", "OPT_OTHER_ICONS", "OPT_OTHER_ICONS_DESC", AreOthersHidden, true))
     col:Header(L["SECTION_RECIPES"])
-    col:Check(Option("detailed", "OPT_DETAILED", "OPT_DETAILED_DESC"))
     col:Check(Option("showSkill", "OPT_SKILL", "OPT_SKILL_DESC", IsDetailed))
     col:Check(Option("showSkillKnown", "OPT_SKILL_KNOWN", "OPT_SKILL_KNOWN_DESC", IsSkillShown, true))
     col:Check(Option("showReagentCount", "OPT_REAGENT_COUNT", "OPT_REAGENT_COUNT_DESC", IsDetailed))
@@ -82,8 +99,6 @@ local function BuildTooltipTab(page)
         get = function() return ns.db.unknownFilter end,
         set = function(value) ns.SetOption("unknownFilter", value) end,
     })
-    col:Header(L["SECTION_SHIFT"])
-    col:Check(Option("unknownOnlyOnShift", "OPT_UNKNOWN_SHIFT", "OPT_UNKNOWN_SHIFT_DESC", IsDetailed))
     col:Check(Option("hideTrivialKnownOnShift", "OPT_HIDE_TRIVIAL", "OPT_HIDE_TRIVIAL_DESC", IsDetailed))
     return col
 end
@@ -139,8 +154,8 @@ local function CreateProfessionRow(page, col, profession)
         local enabled = not ns.db.disabledProfessions[profession.id]
         local owned = ns.HasProfession(profession.id)
         row:SetChecked(enabled)
-        -- Unlearned professions are hidden anyway with "Only my professions" -> dimmed
-        local active = enabled and (owned or not ns.db.onlyOwnProfessions)
+        -- Dimmed if the recipes never appear: deselected, or not learned and other professions are off
+        local active = enabled and (owned or ns.db.showOthers ~= "NEVER")
         name:SetFontObject(active and "GameFontHighlight" or "GameFontDisable")
         icon:SetDesaturated(not active)
         local rank, maxRank = ns.GetProfessionRank(profession.id)
@@ -152,8 +167,6 @@ end
 local function BuildProfessionsTab(page)
     local col = Widgets.NewColumn(page, 0, 0, LEFT_WIDTH)
     col:Header(L["SECTION_FILTER"])
-    col:Check(Option("onlyOwnProfessions", "OPT_ONLY_OWN", "OPT_ONLY_OWN_DESC"))
-    col:Check(Option("showOtherProfessionIcons", "OPT_OTHER_ICONS", "OPT_OTHER_ICONS_DESC", IsOnlyOwn, true))
     col:Check(Option("showUnownedRequirements", "OPT_UNOWNED_REQUIREMENTS", "OPT_UNOWNED_REQUIREMENTS_DESC"))
     col:Header(L["SECTION_PROFESSION_LIST"])
     for _, profession in ipairs(ns.Professions) do
@@ -651,7 +664,7 @@ local function CreateWindow()
     local frame = CreateFrame("Frame", "ProfessionTooltipConfigFrame", UIParent, "BackdropTemplate")
     frame:SetSize(WIDTH, HEIGHT)
     frame:SetPoint("CENTER")
-    frame:SetFrameStrata("DIALOG")
+    Widgets.KeepBelowMap(frame)
     frame:SetToplevel(true)
     frame:SetClampedToScreen(true)
     frame:SetMovable(true)
@@ -701,7 +714,7 @@ end
 
 ns.On("SETTINGS_CHANGED", Refresh)
 ns.On("DATA_CHANGED", Refresh)
--- Update the preview live: Shift key and item data loaded later
+-- Update the preview live: held keys and item data loaded later
 local function RenderPreview()
     if window and window:IsShown() then
         window.preview.Render()

@@ -20,7 +20,7 @@ Notes for working on Profession Tooltip. For what the addon does, see the [READM
 | `Sources.lua` | Unpacks recipe sources on demand and turns them into text (short tag, detailed lines), filters vendors by faction, sets the map pin; zone, faction and currency names come from the client |
 | `Characters.lua` | Account-wide snapshot per character (for "Known by" / "Learnable by") |
 | `Scanner.lua` | Reads learned recipes and their difficulty from the open profession window |
-| `Tooltip.lua` | Builds the tooltip sections (recipe item, crafted with, ingredient); lines are cached per item and Shift state |
+| `Tooltip.lua` | Builds the tooltip sections (recipe item, crafted with, ingredient); lines are cached per item and held keys that matter (`showList`, `showUnknown`, `showOthers`, `showFull`) |
 | `GatheringTooltip.lua`, `Data/Gathering.lua` | Required ranks on red world gathering labels; `Data/Gathering.lua` is **generated** by `Tools/build_gathering.py` (object IDs, node names in every client language), skinning requirements follow the creature level |
 | `Legacy.lua` | Transition from Cooking Tooltip / Alchemy Tooltip (take over settings, disable old addons) |
 | `UI/Widgets.lua` | Reusable UI building blocks (`Column:Header/Check/Choice`) |
@@ -68,6 +68,7 @@ luajit Tools/test_minimap.lua
 luajit Tools/test_sources.lua
 luajit Tools/test_extras.lua
 luajit Tools/test_craft_cost.lua
+luajit Tools/test_display_modes.lua
 python3 -m unittest discover -s Tools -p 'test_*.py'
 ```
 
@@ -104,6 +105,8 @@ credit line in the "Missing recipes" window must stay.
 1. In `CHANGELOG.md`, rename `## Unreleased` to the new version (e.g. `## 1.1.0 – 2026-11-10`) and commit.
    Only this section is posted as "What's new" on CurseForge, Wago and GitHub
    (`.github/scripts/extract_changelog.py`); the release stops if the section is missing.
+   If the version brings new options, also raise `NEWS_VERSION` in `Core.lua` to it and update the
+   `NEWS_OPTIONS` text in all locales: existing users then see it once in chat. Otherwise leave both alone.
 2. Create and push a tag – the version in the TOC is taken from the tag automatically:
    ```sh
    git tag v1.0.0

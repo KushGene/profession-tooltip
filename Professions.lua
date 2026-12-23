@@ -130,10 +130,12 @@ function ns.HasProfession(id)
 end
 
 -- Should the profession appear in the tooltip?
-function ns.IsProfessionShown(id)
+-- showOthers: include professions this character has not learned (default: only if always shown)
+function ns.IsProfessionShown(id, showOthers)
     if ns.db.disabledProfessions[id] then return false end
-    if ns.db.onlyOwnProfessions and not ns.HasProfession(id) then return false end
-    return true
+    if ns.HasProfession(id) then return true end
+    if showOthers == nil then showOthers = ns.db.showOthers == "ALWAYS" end
+    return showOthers
 end
 
 -- Names of own professions whose window has never been scanned

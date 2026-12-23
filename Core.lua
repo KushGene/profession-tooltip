@@ -70,14 +70,16 @@ end
 -- Darkmoon Faire turn-ins and surnames.
 local DEFAULTS = {
     -- Tab "Tooltip": recipe list
-    detailed = true,
+    showList = "ALWAYS",           -- recipe list: "ALWAYS", "SHIFT", "CTRL", "ALT" (while held) or "NEVER"
+    showUnknown = "ALWAYS",        -- unlearned recipes in the list: same values without "NEVER"
+    showOthers = "NEVER",          -- professions this character has not learned: same values as showList
+    showFull = "SHIFT",            -- key that lifts the line limit and shows gray recipes: "SHIFT", "CTRL", "ALT"
     showSkill = true,
     showSkillKnown = false,
     showReagentCount = true,
     groupByKnown = false,          -- separate "Learned" / "Not learned" sections
-    maxLinesPerProfession = 10,    -- 0 = unlimited
+    maxLinesPerProfession = 5,     -- 0 = as many as fit on the screen (up to 1.5.0 the default was 10)
     unknownFilter = "all",         -- "all", "learnable" (enough skill), "noGray" (hide recipes that are gray for me)
-    unknownOnlyOnShift = false,
     hideTrivialKnownOnShift = true,
     -- Tab "Design"
     showSkillDifficulty = true,
@@ -88,8 +90,7 @@ local DEFAULTS = {
     spacing = true,                -- blank lines between professions
     showHints = true,              -- hint lines (Shift, open profession window)
     -- Tab "Professions"
-    onlyOwnProfessions = true,
-    showOtherProfessionIcons = true,
+    showOtherProfessionIcons = true, -- icons of other professions while their recipes are not shown
     showUnownedRequirements = false, -- native red requirement lines for professions not learned
     disabledProfessions = {},      -- [skillLineID] = true
     -- Tab "Extras"
@@ -120,7 +121,16 @@ local DEFAULTS = {
 ns.NEW_OPTIONS = {
     showCraftCost = true,
     showRecipeVendorPrice = true,
+    showList = true,
+    showUnknown = true,
+    showOthers = true,
+    showFull = true,
 }
+
+-- Last version with new options worth a chat message (text: NEWS_OPTIONS). Raise it together with
+-- the text; versions without new options (data updates, fixes) stay silent.
+local NEWS_VERSION = "1.6.0"
+local NEWS_DELAY = 5 -- seconds after login, so the message is not buried under the login messages
 
 function ns.IsOptionNew(key)
     return key ~= nil
@@ -164,6 +174,21 @@ local function ApplyDefaults(target, defaults)
     return target
 end
 
+-- Up to 1.5.0 these were checkboxes. The old keys are removed, so this runs only once.
+local function MigrateDisplayModes(db)
+    local function Move(oldKey, newKey, whenTrue, whenFalse)
+        local old = db[oldKey]
+        if old == nil then return end
+        if db[newKey] == nil then
+            db[newKey] = old and whenTrue or whenFalse
+        end
+        db[oldKey] = nil
+    end
+    Move("detailed", "showList", "ALWAYS", "NEVER")
+    Move("unknownOnlyOnShift", "showUnknown", "SHIFT", "ALWAYS")
+    Move("onlyOwnProfessions", "showOthers", "NEVER", "ALWAYS")
+end
+
 function ns.SetOption(key, value)
     ns.db[key] = value
     ns.Fire("SETTINGS_CHANGED", key)
@@ -179,12 +204,14 @@ end
 ns.RegisterEvent("ADDON_LOADED", function(_, loadedName)
     if loadedName ~= addonName then return end
     local isFresh = type(ProfessionTooltipDB) ~= "table" or next(ProfessionTooltipDB) == nil
+    if not isFresh then MigrateDisplayModes(ProfessionTooltipDB) end
     ProfessionTooltipDB = ApplyDefaults(type(ProfessionTooltipDB) == "table" and ProfessionTooltipDB or {}, DEFAULTS)
     ProfessionTooltipCharDB = ApplyDefaults(type(ProfessionTooltipCharDB) == "table" and ProfessionTooltipCharDB or {}, CHAR_DEFAULTS)
     ns.db = ProfessionTooltipDB
     ns.char = ProfessionTooltipCharDB
     if isFresh then
         ns.MarkAllNewOptionsSeen()
+        ns.db.newsSeen = NEWS_VERSION -- nothing is new for a new user
     else
         for key in pairs(ns.db.seenNewOptions) do
             if not ns.NEW_OPTIONS[key] then
@@ -192,6 +219,15 @@ ns.RegisterEvent("ADDON_LOADED", function(_, loadedName)
             end
         end
     end
+end)
+
+-- Once per account after an update that brought new options
+ns.RegisterEvent("PLAYER_LOGIN", function()
+    if not ns.db or ns.db.newsSeen == NEWS_VERSION then return end
+    C_Timer.After(NEWS_DELAY, function()
+        ns.db.newsSeen = NEWS_VERSION
+        print("|cffffd100Profession Tooltip:|r " .. string.format(ns.L["NEWS_OPTIONS"], ns.version, "|cffffd100/pt|r"))
+    end)
 end)
 
 -- ----------------------------------------------------------------------------

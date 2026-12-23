@@ -33,6 +33,8 @@ the Auction House? Hover over it and you know.
   zone, coordinates and price, reputation, quests or drops. Filter by source or by what you can
   learn right now.
 - **Clean and fast:** long lists are shortened – hold **Shift** to see everything.
+- **Your keys:** choose for the recipe list, unknown recipes and professions you have not learned whether
+  they show always or only while you hold Shift, Ctrl or Alt. The key for the full list can be changed, too.
 
 ### Optional extras
 
@@ -54,9 +56,9 @@ A live preview shows every change instantly.
 
 | Tab | What you can change |
 |---|---|
-| Tooltip | Recipe list, skill level, known/unknown sections, max. recipes per profession, filters, Shift behavior |
+| Tooltip | What is shown always or by key (recipe list, unknown recipes, other professions), icons of other professions, skill level, known/unknown sections, max. recipes per profession, filters |
 | Design | Profession as icon and/or name, your skill (e.g. 70/150), known count (e.g. 16/82 known), spacing, hints |
-| Professions | Only your professions, icons of other professions, single professions on/off |
+| Professions | Requirements of unlearned professions, single professions on/off |
 | Extras | Alts, recipe items, crafted items, stock, auction value, Darkmoon Faire turn-ins, character list with surnames |
 | General | Minimap button, scan data, import from Cooking Tooltip / Alchemy Tooltip |
 

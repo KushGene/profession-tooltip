@@ -11,11 +11,15 @@ local LEGACY_ADDONS = {
 
 -- Old setting -> new setting
 local SETTING_MAP = {
-    detailed = "detailed",
     showSkillUnknown = "showSkill",
     showSkillKnown = "showSkillKnown",
-    unknownOnlyOnShift = "unknownOnlyOnShift",
     hideTrivialKnownOnShift = "hideTrivialKnownOnShift",
+}
+
+-- Old checkbox -> { new setting, value if checked, value if unchecked }
+local MODE_MAP = {
+    detailed = { "showList", "ALWAYS", "NEVER" },
+    unknownOnlyOnShift = { "showUnknown", "SHIFT", "ALWAYS" },
 }
 
 -- Names of the old addons that are currently loaded
@@ -37,6 +41,11 @@ function ns.ImportLegacySettings()
             for oldKey, newKey in pairs(SETTING_MAP) do
                 if old[oldKey] ~= nil then
                     ns.db[newKey] = old[oldKey] and true or false
+                end
+            end
+            for oldKey, mode in pairs(MODE_MAP) do
+                if old[oldKey] ~= nil then
+                    ns.db[mode[1]] = old[oldKey] and mode[2] or mode[3]
                 end
             end
             ns.Fire("SETTINGS_CHANGED")

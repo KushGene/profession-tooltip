@@ -2,6 +2,9 @@
 local keys = {
     "SECTION_RECIPE_COLORS", "OPT_SKILL_DIFFICULTY", "OPT_SKILL_DIFFICULTY_DESC",
     "OPT_UNLEARNED_DIFFICULTY", "OPT_UNLEARNED_DIFFICULTY_DESC",
+    "SECTION_DISPLAY", "OPT_SHOW_LIST", "OPT_SHOW_LIST_DESC", "OPT_SHOW_UNKNOWN", "OPT_SHOW_UNKNOWN_DESC",
+    "OPT_SHOW_FULL", "OPT_SHOW_FULL_DESC", "OPT_SHOW_OTHERS", "OPT_SHOW_OTHERS_DESC", "NEWS_OPTIONS", "MODE_ALWAYS", "MODE_NEVER",
+    "HINT_HOLD", "HINT_FULL", "HINT_LIST", "HINT_UNKNOWN", "HINT_OTHERS",
     "OPT_UNOWNED_REQUIREMENTS", "OPT_UNOWNED_REQUIREMENTS_DESC",
     "MINIMAP_TOOLTIP_RIGHT", "RECIPES_TITLE", "RECIPES_FILTER", "RECIPES_LEARNABLE", "RECIPES_LEARNABLE_DESC",
     "RECIPES_SUMMARY", "RECIPES_SHOWN", "RECIPES_EMPTY", "OPT_RECIPE_SOURCE", "OPT_RECIPE_SOURCE_DESC",
@@ -45,6 +48,11 @@ for _, locale in ipairs({ "enUS", "enGB", "deDE", "frFR", "esES", "esMX", "ruRU"
         locale .. ": discount texts must format")
     assert(select(2, ns.L.DARKMOON_TURNIN:gsub("%%s", "")) == 1 and ns.L.DARKMOON_TURNIN:find("%%d.*%%s"),
         locale .. ": placeholders of DARKMOON_TURNIN (count before reward)")
+    assert(ns.L.KEY_SHIFT ~= "KEY_SHIFT" and ns.L.KEY_CTRL ~= "KEY_CTRL" and ns.L.KEY_ALT ~= "KEY_ALT", locale .. ": key names")
+    assert(select(2, ns.L.HINT_HOLD:gsub("%%s", "")) == 1 and pcall(string.format, ns.L.HINT_HOLD, "X"),
+        locale .. ": placeholder of HINT_HOLD")
+    assert(select(2, ns.L.NEWS_OPTIONS:gsub("%%s", "")) == 2 and pcall(string.format, ns.L.NEWS_OPTIONS, "1.6.0", "/pt"),
+        locale .. ": placeholders of NEWS_OPTIONS")
     -- "→" (U+2192) is missing in the game fonts and shows as a box
     for key, text in pairs(ns.L) do
         assert(type(text) ~= "string" or not text:find("\226\134\146", 1, true), locale .. ": arrow in " .. tostring(key))

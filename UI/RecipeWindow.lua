@@ -402,6 +402,16 @@ local function UpdateRows()
             row.name:SetTextColor(nameColor[1], nameColor[2], nameColor[3])
             row.source:SetText(entry.summary or L["SOURCE_UNKNOWN"])
         end
+        -- Scrolling or a refresh puts another recipe under the mouse: the open tooltip follows
+        if GameTooltip:IsOwned(row) then
+            if entry then ShowRowTooltip(row) else GameTooltip:Hide() end
+        elseif itemTooltip and itemTooltip:IsOwned(row.iconButton) then
+            if entry then
+                ShowItemPreview(row.iconButton, entry.spellID, ns.GetRecipe(entry.spellID))
+            else
+                HideItemPreview()
+            end
+        end
     end
 end
 
@@ -578,7 +588,7 @@ local function CreateWindow()
     local frame = CreateFrame("Frame", "ProfessionTooltipRecipeFrame", UIParent, "BackdropTemplate")
     frame:SetSize(WIDTH, HEIGHT)
     frame:SetPoint("CENTER")
-    frame:SetFrameStrata("DIALOG")
+    Widgets.KeepBelowMap(frame)
     frame:SetToplevel(true)
     frame:SetClampedToScreen(true)
     frame:SetMovable(true)

@@ -604,7 +604,12 @@ function ns.ShowSourceOnMap(spellID)
     if TomTom and TomTom.AddWaypoint then
         pcall(TomTom.AddWaypoint, TomTom, mapID, x / 100, y / 100, { title = name, from = "Profession Tooltip" })
     end
-    if OpenWorldMap then
+    -- The game doesn't let addons open the map in combat (an open one may change its zone)
+    if InCombatLockdown and InCombatLockdown() and not (WorldMapFrame and WorldMapFrame:IsShown()) then
+        if UIErrorsFrame and ERR_NOT_IN_COMBAT then
+            UIErrorsFrame:AddMessage(ERR_NOT_IN_COMBAT, 1, 0.1, 0.1)
+        end
+    elseif OpenWorldMap then
         pcall(OpenWorldMap, mapID)
     end
     return true

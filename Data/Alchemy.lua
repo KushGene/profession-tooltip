@@ -1,36 +1,35 @@
 -- Data/Alchemy.lua
--- Generated automatically by Tools/build_data.py from the client (WOW-71542patch1.60.1_Retail).
+-- Generated automatically by Tools/build_data.py from the client (WOW-71619patch1.60.1_Retail).
 -- Do not edit by hand; run the script again instead.
 local _, ns = ...
 
 -- [spellID] = { requiredSkill (0 = unknown), "fallback name", { itemID, count, ... },
 --               createdItem (0 = none), yellowAt, greenAt, grayAt }
 ns.RegisterRecipes(171, {
-    [2329] = { 0, "Elixir of Minor Strength", { 2449, 1, 765, 1, 3371, 1 }, 2454, 55, 75, 95 },
     [2365] = { 0, "Draught of Tongues", { 2449, 2, 785, 2, 3371, 1 }, 2460, 100, 120, 140 },
     [11452] = { 0, "Restorative Potion", { 7067, 1, 3821, 1, 8925, 1 }, 9030, 225, 245, 265 },
     [22430] = { 0, "Refined Scale of Onyxia", { 15410, 1 }, 17967, 315, 323, 330 },
     [24266] = { 0, "Gurubashi Mojo Madness", { 12938, 1, 19943, 1, 12804, 6, 13468, 1 }, 19931, 315, 323, 330 },
-    [1230564] = { 0, "Mana Well", { 2447, 1, 3371, 1 }, 279956, 20, 20, 20 },
     [1244645] = { 0, "Lesser Discolored Healing Potion", { 3371, 1, 2450, 1, 730, 1 }, 247239, 85, 105, 125 },
     [1244646] = { 0, "Discolored Healing Potion", { 3372, 1, 2453, 1, 730, 1 }, 247240, 135, 155, 175 },
     [1244647] = { 0, "Greater Discolored Healing Potion", { 3372, 1, 3356, 1, 730, 1 }, 247241, 175, 195, 215 },
     [1244648] = { 0, "Superior Discolored Healing Potion", { 8925, 1, 8838, 1, 730, 1 }, 247242, 230, 250, 270 },
-    [1249630] = { 0, "Cerulean Dye", { 249399, 2, 3371, 1 }, 249409, 50, 70, 90 },
-    [1249631] = { 0, "Magenta Dye", { 249424, 2, 3372, 1 }, 249430, 130, 143, 155 },
     [1249632] = { 0, "Viridian Dye", { 249274, 2, 8925, 1 }, 249431, 230, 250, 270 },
-    [1249633] = { 0, "Sulfuric Acid", { 249391, 2, 3371, 1 }, 249410, 50, 70, 90 },
     [1250775] = { 0, "Revealing Draught", { 3818, 3, 3358, 1, 3372, 1 }, 250326, 205, 208, 210 },
     [7183] = { 1, "Elixir of Minor Defense", { 765, 1, 2447, 1, 3371, 1 }, 5997, 55, 75, 95 },
     [1245246] = { 1, "Minor Arcane Elixir", { 2447, 1, 3371, 1 }, 247754, 10, 13, 15 },
     [1245250] = { 1, "Elixir of Minor Force", { 765, 1, 3371, 1 }, 247755, 10, 13, 15 },
+    [2329] = { 15, "Elixir of Minor Strength", { 2449, 1, 765, 1, 3371, 1 }, 2454, 55, 75, 95 },
     [3170] = { 15, "Minor Troll's Blood Elixir", { 2447, 1, 2449, 2, 3371, 1 }, 3382, 60, 80, 100 },
     [1250793] = { 15, "Elixir of Minor Spirit", { 2449, 2, 2447, 1, 3371, 1 }, 250344, 20, 23, 25 },
+    [1230564] = { 20, "Mana Well", { 2447, 1, 3371, 1 }, 279956, 20, 20, 20 },
     [2331] = { 25, "Minor Mana Potion", { 785, 1, 2447, 1, 3371, 1 }, 2455, 65, 85, 105 },
     [1250788] = { 25, "Minor Mageblood Elixir", { 785, 2, 3371, 1 }, 250339, 30, 33, 35 },
     [1251741] = { 30, "Minor Mender's Potion", { 785, 2, 2453, 1, 3371, 1 }, 250944, 35, 38, 40 },
     [1251729] = { 35, "Minor Spellblasting Potion", { 765, 1, 2447, 1, 3371, 1 }, 250932, 40, 43, 45 },
     [2332] = { 40, "Minor Rejuvenation Potion", { 785, 2, 2447, 1, 3371, 1 }, 2456, 70, 90, 110 },
+    [1249630] = { 40, "Cerulean Dye", { 249399, 2, 3371, 1 }, 249409, 50, 70, 90 },
+    [1249633] = { 40, "Sulfuric Acid", { 249391, 2, 3371, 1 }, 249410, 50, 70, 90 },
     [1251735] = { 40, "Minor Frenzy Potion", { 2449, 1, 765, 1, 3371, 1 }, 250938, 45, 48, 50 },
     [1250779] = { 45, "Minor Cleric's Elixir", { 785, 2, 2453, 1, 3371, 1 }, 250330, 50, 53, 55 },
     [2334] = { 50, "Elixir of Minor Fortitude", { 2449, 2, 2447, 1, 3371, 1 }, 2458, 80, 100, 120 },
@@ -56,6 +55,7 @@ ns.RegisterRecipes(171, {
     [1250795] = { 115, "Elixir of Spirit", { 3358, 3, 3356, 1, 3372, 1 }, 250346, 120, 123, 125 },
     [3173] = { 120, "Lesser Mana Potion", { 785, 1, 3820, 1, 3371, 1 }, 3385, 145, 165, 185 },
     [3174] = { 120, "Potion of Poison Cleansing", { 1288, 1, 2453, 1, 3372, 1 }, 3386, 145, 165, 185 },
+    [1249631] = { 120, "Magenta Dye", { 249424, 2, 3372, 1 }, 249430, 130, 143, 155 },
     [1250791] = { 120, "Lesser Arcane Elixir", { 3356, 4, 3372, 1 }, 250342, 125, 128, 130 },
     [3176] = { 125, "Lesser Troll's Blood Elixir", { 2453, 2, 2450, 2, 3372, 1 }, 3388, 150, 170, 190 },
     [3177] = { 130, "Elixir of Lesser Defense", { 3355, 1, 3820, 1, 3372, 1 }, 3389, 155, 175, 195 },
