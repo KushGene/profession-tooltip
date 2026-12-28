@@ -1,13 +1,12 @@
 -- Data/VendorPrices.lua
 -- Data: ForeverDB.net (https://foreverdb.net). Reuse requires this credit (GPL-3.0 section 7(b)), see README.md.
--- Generated automatically by Tools/build_sources.py from ForeverDB's addon data (2026-12-21.399f7420).
+-- Generated automatically by Tools/build_sources.py from ForeverDB's addon data (2026-12-27.a92dffb6).
 -- Do not edit by hand; run the script again instead.
 local _, ns = ...
 
 -- [itemID] = unit buy price in copper (unlimited vendor reagents)
 ns.RegisterVendorPrices({
     [159] = 5,
-    [785] = 80,
     [929] = 300,
     [1179] = 25,
     [1205] = 100,
@@ -33,6 +32,7 @@ ns.RegisterVendorPrices({
     [3372] = 40,
     [3466] = 2000,
     [3713] = 160,
+    [3827] = 480,
     [3857] = 500,
     [4289] = 50,
     [4291] = 500,

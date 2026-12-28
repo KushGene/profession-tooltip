@@ -291,7 +291,7 @@ local shownBadges = 0
 for _, badge in ipairs(newBadges) do
     if badge:IsShown() then shownBadges = shownBadges + 1 end
 end
-check(#newBadges == 6 and shownBadges == 6, "four Tooltip and two Extras badges visible while unseen")
+check(#newBadges == 9 and shownBadges == 9, "seven Tooltip and two Extras badges visible while unseen")
 
 -- Switch to Tab 1 -> marks Extras seen
 tabButtons[1].scripts.OnClick(tabButtons[1])
@@ -301,7 +301,7 @@ shownBadges = 0
 for _, badge in ipairs(newBadges) do
     if badge:IsShown() then shownBadges = shownBadges + 1 end
 end
-check(not tabButtons[4].newDot:IsShown() and tabButtons[1].newDot:IsShown() and shownBadges == 4,
+check(not tabButtons[4].newDot:IsShown() and tabButtons[1].newDot:IsShown() and shownBadges == 7,
     "tab dot and badges hidden after leaving Extras, Tooltip tab still unseen")
 
 -- Also verify hiding while Extras is active marks it seen

@@ -81,6 +81,9 @@ local DEFAULTS = {
     maxLinesPerProfession = 5,     -- 0 = as many as fit on the screen (up to 1.5.0 the default was 10)
     unknownFilter = "all",         -- "all", "learnable" (enough skill), "noGray" (hide recipes that are gray for me)
     hideTrivialKnownOnShift = true,
+    recipeSort = "skill",          -- "skill" (default) or "price" (highest auction value)
+    onlyCraftable = false,         -- show only recipes craftable with bags + bank
+    bestRecipeOnly = false,        -- narrow to the single best recipe + missing mats & AH price
     -- Tab "Design"
     showSkillDifficulty = true,
     showUnlearnedDifficulty = false,
@@ -125,11 +128,14 @@ ns.NEW_OPTIONS = {
     showUnknown = true,
     showOthers = true,
     showFull = true,
+    recipeSort = true,
+    onlyCraftable = true,
+    bestRecipeOnly = true,
 }
 
 -- Last version with new options worth a chat message (text: NEWS_OPTIONS). Raise it together with
 -- the text; versions without new options (data updates, fixes) stay silent.
-local NEWS_VERSION = "1.6.0"
+local NEWS_VERSION = "1.7.0"
 local NEWS_DELAY = 5 -- seconds after login, so the message is not buried under the login messages
 
 function ns.IsOptionNew(key)

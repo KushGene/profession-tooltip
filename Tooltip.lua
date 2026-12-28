@@ -43,7 +43,9 @@ ns.On("SETTINGS_CHANGED", ClearCache)
 ns.On("DATA_CHANGED", ClearCache)
 
 local function IsVolatile()
-    return ns.db.showStockCount or ns.db.showRecipeValue or ns.db.showCraftCost or ns.db.showRecipeVendorPrice
+    local db = ns.db
+    return db.showStockCount or db.showRecipeValue or db.showCraftCost or db.showRecipeVendorPrice
+        or db.recipeSort == "price" or db.onlyCraftable or db.bestRecipeOnly
 end
 
 -- Darkmoon lines mark quests the character is still too low for
@@ -52,7 +54,7 @@ ns.RegisterEvent("PLAYER_LEVEL_UP", function()
 end)
 
 ns.RegisterEvent("BAG_UPDATE_DELAYED", function()
-    if ns.db.showStockCount then ClearCache() end
+    if ns.db.showStockCount or ns.db.onlyCraftable or ns.db.bestRecipeOnly then ClearCache() end
 end)
 
 -- Both tooltips are GameTooltipTemplate -> RefreshData/IsTooltipType exist
@@ -171,6 +173,66 @@ local function FormatCraftCost(spellID, recipe)
     return money
 end
 
+local function GetRecipeAuctionValue(recipe)
+    local created = ns.GetCreatedItem(recipe)
+    return created and GetAuctionPrice(created) or nil
+end
+
+-- Missing reagents from bags + bank. Returns list of { itemID, missing } (empty when all available).
+local function GetMissingReagents(recipe)
+    local missing = {}
+    local reagents = ns.GetRecipeReagents(recipe)
+    if not reagents then return missing end
+    local getCount = C_Item and C_Item.GetItemCount
+    for i = 1, #reagents, 2 do
+        local rID = reagents[i]
+        local need = reagents[i + 1]
+        local have = getCount and getCount(rID, true) or 0
+        if have < need then
+            missing[#missing + 1] = { itemID = rID, missing = need - have }
+        end
+    end
+    return missing
+end
+
+local function TotalMissingCount(missing)
+    local total = 0
+    for i = 1, #missing do
+        total = total + missing[i].missing
+    end
+    return total
+end
+
+local function FormatMissingReagentsLine(missing)
+    if #missing == 0 then
+        return "      " .. Colorize(COLOR_GOOD, L["BEST_RECIPE_READY"])
+    end
+    local parts = {}
+    for i = 1, #missing do
+        local m = missing[i]
+        parts[#parts + 1] = m.missing .. "× " .. ItemName(m.itemID)
+    end
+    local costSuffix = ""
+    if ns.IsAuctionatorAvailable() then
+        local total, priced, unpriced = 0, 0, 0
+        for i = 1, #missing do
+            local m = missing[i]
+            local price = GetReagentPrice(m.itemID)
+            if price then
+                total = total + price * m.missing
+                priced = priced + 1
+            else
+                unpriced = unpriced + 1
+            end
+        end
+        if priced > 0 then
+            local costText = (unpriced > 0 and "~" or "") .. FormatMoney(total)
+            costSuffix = "  " .. Colorize(COLOR_HINT, "(") .. costText .. Colorize(COLOR_HINT, ")")
+        end
+    end
+    return "      " .. Colorize(COLOR_TOO_HIGH, L["MISSING_REAGENTS"]) .. " " .. Colorize("ffcccccc", table.concat(parts, ", ")) .. costSuffix
+end
+
 -- Should an unlearned recipe appear according to the filter?
 local function PassesUnknownFilter(spellID, rank)
     local filter = ns.db.unknownFilter
@@ -238,7 +300,7 @@ local function RequiredSkillColor(spellID, knownDifficulty, professionRank, skil
     return COLOR_UNKNOWN
 end
 
-local function FormatRecipeLine(spellID, itemID, difficulty, professionRank)
+local function FormatRecipeLine(spellID, itemID, difficulty, professionRank, forceValue)
     local db = ns.db
     local recipe = ns.GetRecipe(spellID)
     local name = ns.GetRecipeName(spellID, recipe) or ("#" .. spellID)
@@ -261,9 +323,8 @@ local function FormatRecipeLine(spellID, itemID, difficulty, professionRank)
         text = text .. " " .. Colorize(RequiredSkillColor(spellID, difficulty, professionRank, skill), "(" .. skill .. ")")
     end
 
-    if db.showRecipeValue then
-        local created = ns.GetCreatedItem(recipe)
-        local price = created and GetAuctionPrice(created)
+    if db.showRecipeValue or forceValue then
+        local price = GetRecipeAuctionValue(recipe)
         if price then
             text = text .. "  " .. FormatMoney(price)
         end
@@ -445,7 +506,7 @@ end
 -- ----------------------------------------------------------------------------
 -- Unlearned recipes come sorted by skill. Those that no longer grant skill-ups, then those with
 -- an unknown skill go last, so a shortened list starts with the useful ones.
-local function SortUnknown(unknown)
+local function SortUnknown(unknown, priceMap)
     local buckets = { {}, {}, {} }
     for _, spellID in ipairs(unknown) do
         local index = 1
@@ -456,11 +517,24 @@ local function SortUnknown(unknown)
         end
         table.insert(buckets[index], spellID)
     end
-    local sorted = {}
+    local sorted, order = {}, {}
     for _, bucket in ipairs(buckets) do
         for _, spellID in ipairs(bucket) do
             sorted[#sorted + 1] = spellID
+            order[spellID] = #sorted
         end
+    end
+    if priceMap then
+        table.sort(sorted, function(a, b)
+            local priceA, priceB = priceMap[a], priceMap[b]
+            if (priceA ~= nil) ~= (priceB ~= nil) then
+                return priceA ~= nil
+            end
+            if priceA and priceB and priceA ~= priceB then
+                return priceA > priceB
+            end
+            return order[a] < order[b]
+        end)
     end
     return sorted
 end
@@ -517,14 +591,103 @@ local function AddProfessionGroup(lines, itemID, professionID, spells, state, wa
     local full = state.full
     -- Other professions requested by key: all their recipes are unlearned, a mere count would be useless
     local showUnknown = state.unknown or (IsKeyMode(db.showOthers) and not ns.HasProfession(professionID))
+    local onlyCraftable = db.onlyCraftable and not full
+    local hasAH = ns.IsAuctionatorAvailable()
+
+    -- Best recipe mode: single highest-value recipe with missing reagents and AH cost
+    if db.bestRecipeOnly and not full then
+        local candidates = #known > 0 and known or (showUnknown and unknown or {})
+        local bestIsKnown = #known > 0
+        local bestSpellID, bestPrice, bestMissing, bestMissingCount, bestTrivial, bestSkill
+        for _, spellID in ipairs(candidates) do
+            local recipe = ns.GetRecipe(spellID)
+            local missing = GetMissingReagents(recipe)
+            if not onlyCraftable or #missing == 0 then
+                local price = hasAH and GetRecipeAuctionValue(recipe) or nil
+                local missingCount = TotalMissingCount(missing)
+                local trivial = bestIsKnown and difficulties[spellID] == TRIVIAL or false
+                local skill = ns.GetRecipeSkill(recipe)
+                local better = not bestSpellID
+                if not better then
+                    if (price ~= nil) ~= (bestPrice ~= nil) then
+                        better = price ~= nil
+                    elseif price and bestPrice and price ~= bestPrice then
+                        better = price > bestPrice
+                    elseif missingCount ~= bestMissingCount then
+                        better = missingCount < bestMissingCount
+                    elseif trivial ~= bestTrivial then
+                        better = bestTrivial
+                    elseif skill ~= bestSkill then
+                        better = skill > bestSkill
+                    else
+                        better = spellID < bestSpellID
+                    end
+                end
+                if better then
+                    bestSpellID, bestPrice, bestMissing, bestMissingCount, bestTrivial, bestSkill =
+                        spellID, price, missing, missingCount, trivial, skill
+                end
+            end
+        end
+
+        if bestSpellID then
+            lines[#lines + 1] = FormatRecipeLine(bestSpellID, itemID, bestIsKnown and difficulties[bestSpellID] or nil, rank, true)
+            lines[#lines + 1] = FormatMissingReagentsLine(bestMissing)
+            if bestIsKnown then
+                local otherKnown = #known - 1
+                if showUnknown then
+                    local otherTotal = otherKnown + #unknown
+                    if otherTotal > 0 then
+                        lines[#lines + 1] = "   " .. Colorize(COLOR_UNKNOWN, string.format(L["MORE_RECIPES"], otherTotal))
+                        want.full = true
+                    end
+                else
+                    if otherKnown > 0 then
+                        lines[#lines + 1] = "   " .. Colorize(COLOR_UNKNOWN, string.format(L["MORE_RECIPES"], otherKnown))
+                        want.full = true
+                    end
+                    if #unknown > 0 then
+                        lines[#lines + 1] = "   " .. Colorize(COLOR_UNKNOWN, string.format(L["UNKNOWN_COUNT"], #unknown))
+                        want.unknown = true
+                    end
+                end
+            else
+                local otherTotal = #unknown - 1
+                if otherTotal > 0 then
+                    lines[#lines + 1] = "   " .. Colorize(COLOR_UNKNOWN, string.format(L["MORE_RECIPES"], otherTotal))
+                    want.full = true
+                end
+            end
+        elseif #known == 0 and #unknown > 0 and not showUnknown then
+            lines[#lines + 1] = "   " .. Colorize(COLOR_UNKNOWN, string.format(L["UNKNOWN_COUNT"], #unknown))
+            want.unknown = true
+        elseif onlyCraftable and (#known > 0 or (showUnknown and #unknown > 0)) then
+            lines[#lines + 1] = "   " .. Colorize(COLOR_UNKNOWN, L["NONE_CRAFTABLE"])
+            want.full = true
+        end
+        return #known > 0
+    end
+
+    local priceMap
+    if db.recipeSort == "price" and hasAH then
+        priceMap = {}
+        for _, spellID in ipairs(known) do
+            priceMap[spellID] = GetRecipeAuctionValue(ns.GetRecipe(spellID))
+        end
+        for _, spellID in ipairs(unknown) do
+            priceMap[spellID] = GetRecipeAuctionValue(ns.GetRecipe(spellID))
+        end
+    end
+
     local limit = db.maxLinesPerProfession
     local shortened = not full and limit > 0 -- the key for the full list would show more
     if not shortened then
         limit = math.max(limit, MAX_FULL_LINES - #lines, MIN_FULL_RECIPES)
     end
-    local shown, trivialHidden = 0, 0
+    local shown, trivialHidden, uncraftableHidden = 0, 0, 0
     local hideTrivial = db.hideTrivialKnownOnShift and not full and hasSkillupKnown
     local grouped = db.groupByKnown
+    local unknownCountShown = false
 
     local function AddOverflow(count)
         if count > 0 then
@@ -533,8 +696,17 @@ local function AddProfessionGroup(lines, itemID, professionID, spells, state, wa
         end
     end
 
-    -- Learned recipes: skill-ups first, then highest skill, then spell ID (stable)
+    -- Learned recipes: highest price first (when enabled), then skill-ups first, then highest skill, then spell ID (stable)
     table.sort(known, function(a, b)
+        if priceMap then
+            local priceA, priceB = priceMap[a], priceMap[b]
+            if (priceA ~= nil) ~= (priceB ~= nil) then
+                return priceA ~= nil
+            end
+            if priceA and priceB and priceA ~= priceB then
+                return priceA > priceB
+            end
+        end
         local trivialA, trivialB = difficulties[a] == TRIVIAL, difficulties[b] == TRIVIAL
         if trivialA ~= trivialB then
             return trivialB
@@ -555,6 +727,8 @@ local function AddProfessionGroup(lines, itemID, professionID, spells, state, wa
         local difficulty = difficulties[spellID]
         if hideTrivial and difficulty == TRIVIAL then
             trivialHidden = trivialHidden + 1
+        elseif onlyCraftable and #GetMissingReagents(ns.GetRecipe(spellID)) > 0 then
+            uncraftableHidden = uncraftableHidden + 1
         elseif shown < limit then
             lines[#lines + 1] = FormatRecipeLine(spellID, itemID, difficulty, rank)
             shown = shown + 1
@@ -579,9 +753,12 @@ local function AddProfessionGroup(lines, itemID, professionID, spells, state, wa
         if not showUnknown then
             lines[#lines + 1] = "   " .. Colorize(COLOR_UNKNOWN, string.format(L["UNKNOWN_COUNT"], #unknown))
             want.unknown = true
+            unknownCountShown = true
         else
-            for _, spellID in ipairs(SortUnknown(unknown)) do
-                if shown < limit then
+            for _, spellID in ipairs(SortUnknown(unknown, priceMap)) do
+                if onlyCraftable and #GetMissingReagents(ns.GetRecipe(spellID)) > 0 then
+                    uncraftableHidden = uncraftableHidden + 1
+                elseif shown < limit then
                     lines[#lines + 1] = FormatRecipeLine(spellID, itemID, nil, rank)
                     shown = shown + 1
                 else
@@ -590,7 +767,16 @@ local function AddProfessionGroup(lines, itemID, professionID, spells, state, wa
             end
         end
     end
-    AddOverflow(overflowKnown + overflowUnknown)
+    if uncraftableHidden > 0 then
+        want.full = true
+        if shown == 0 and trivialHidden == 0 and not unknownCountShown then
+            lines[#lines + 1] = "   " .. Colorize(COLOR_UNKNOWN, L["NONE_CRAFTABLE"])
+        else
+            AddOverflow(overflowKnown + overflowUnknown + uncraftableHidden)
+        end
+    else
+        AddOverflow(overflowKnown + overflowUnknown)
+    end
     return #known > 0
 end
 

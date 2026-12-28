@@ -5,6 +5,17 @@ version is posted as "What's new" on CurseForge, Wago and GitHub.
 
 ## Unreleased
 
+## 1.7.0 – 2026-12-28
+
+### New
+- Sort recipes in the tooltip by highest auction price (Tooltip tab, requires Auctionator; skill order stays the default)
+- Filter the recipe list to recipes you can craft right now with the materials in your bags and bank (Tooltip tab; hold the full list key to see all recipes)
+- "Show only the best recipe" mode (Tooltip tab): narrows each profession to the most valuable recipe you know for the hovered item, showing its auction price along with missing reagents and their auction/vendor cost
+
+### Improved
+- Updated recipe data for WoW: Forever build 1.60.1.71619: corrected required skill levels for 26 trainer recipes – 21 Blacksmithing (e.g. Runed Copper Bracers 65 instead of 90, Silver Rod 75 instead of 80), 4 Leatherworking (Nightscape Pants and Turtle Scale Helm 205 instead of 225, Turtle Scale Leggings and Nightscape Boots 210 instead of 230) and 1 Alchemy (Viridian Dye 215, previously unknown)
+- Updated recipe sources (ForeverDB, 2026-12-27): 169 recipes with newly identified drop and vendor sources (recipes with unknown item source reduced from 261 to 209)
+
 ## 1.6.0 – 2026-12-23
 
 ### New

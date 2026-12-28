@@ -16,6 +16,8 @@ local HEADER_STYLES = { "full", "icon", "name" }
 local HEADER_STYLE_LABELS = { full = "STYLE_FULL", icon = "STYLE_ICON", name = "STYLE_NAME" }
 local UNKNOWN_FILTERS = { "all", "learnable", "noGray" }
 local UNKNOWN_FILTER_LABELS = { all = "FILTER_ALL", learnable = "FILTER_LEARNABLE", noGray = "FILTER_NO_GRAY" }
+local RECIPE_SORTS = { "skill", "price" }
+local RECIPE_SORT_LABELS = { skill = "SORT_SKILL", price = "SORT_PRICE" }
 local DISPLAY_MODES = { "ALWAYS", "SHIFT", "CTRL", "ALT", "NEVER" }
 local UNKNOWN_MODES = { "ALWAYS", "SHIFT", "CTRL", "ALT" }
 local KEY_MODES = { "SHIFT", "CTRL", "ALT" }
@@ -79,6 +81,12 @@ local function BuildTooltipTab(page)
     col:Choice(DisplayMode("showOthers", "OPT_SHOW_OTHERS", DISPLAY_MODES))
     col:Check(Option("showOtherProfessionIcons", "OPT_OTHER_ICONS", "OPT_OTHER_ICONS_DESC", AreOthersHidden, true))
     col:Header(L["SECTION_RECIPES"])
+    col:Check(Option("bestRecipeOnly", "OPT_BEST_RECIPE", "OPT_BEST_RECIPE_DESC", IsDetailed))
+    col:Check(Option("onlyCraftable", "OPT_ONLY_CRAFTABLE", "OPT_ONLY_CRAFTABLE_DESC", IsDetailed))
+    local sortOption = Option("recipeSort", "OPT_RECIPE_SORT", "OPT_RECIPE_SORT_DESC", IsDetailed)
+    sortOption.values = RECIPE_SORTS
+    sortOption.format = function(value) return L[RECIPE_SORT_LABELS[value]] end
+    col:Choice(sortOption)
     col:Check(Option("showSkill", "OPT_SKILL", "OPT_SKILL_DESC", IsDetailed))
     col:Check(Option("showSkillKnown", "OPT_SKILL_KNOWN", "OPT_SKILL_KNOWN_DESC", IsSkillShown, true))
     col:Check(Option("showReagentCount", "OPT_REAGENT_COUNT", "OPT_REAGENT_COUNT_DESC", IsDetailed))
